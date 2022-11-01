@@ -104,6 +104,12 @@ then
             disable_otm
     fi
 
+    if [ "$ADVSEC_USERSPACE_RFC_ENABLED" = "1" ]; then
+            enable_userspace
+    else
+            disable_userspace
+    fi
+
     if [ "$ADVSEC_RAPTR_RFC_ENABLED" = "1" ]; then
             enable_raptr
     else
@@ -189,6 +195,10 @@ then
 
     if [ -f $ADVSEC_RAPTR_ENABLED_PATH ]; then
         rm $ADVSEC_RAPTR_ENABLED_PATH
+    fi
+
+    if [ -f $ADVSEC_USERSPACE_ENABLED_PATH ]; then
+        rm $ADVSEC_USERSPACE_ENABLED_PATH
     fi
 
     exit 0
@@ -393,6 +403,28 @@ disable_otm()
    fi
 }
 
+enable_userspace()
+{
+   touch $ADVSEC_USERSPACE_ENABLED_PATH
+   echo_t ${ADV_USERSPACE_RFC_ENABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+   if [ "$1" = "RR" ] || [ "$2" = "FR" ]; then
+       advsec_restart_agent "AgentUserSpace_RFC_Enabled"
+       do_firewall_restart
+   fi
+}
+
+disable_userspace()
+{
+   rm -rf $ADVSEC_USERSPACE_ENABLED_PATH
+   echo_t ${ADV_USERSPACE_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ] || [ "$2" = "FR" ]; then
+       advsec_restart_agent "AgentUserSpace_RFC_Disabled"
+       do_firewall_restart
+   fi
+}
+
 enable_raptr()
 {
     touch $ADVSEC_RAPTR_ENABLED_PATH
@@ -571,6 +603,14 @@ fi
 
 if [ "$1" = "-disableOTM" ]; then
     disable_otm "RR"
+fi
+
+if [ "$1" = "-enableUS" ]; then
+    enable_userspace "RR" "FR"
+fi
+
+if [ "$1" = "-disableUS" ]; then
+    disable_userspace "RR" "FR"
 fi
 
 if [ "$1" = "-enableWSDiscovery" ]; then

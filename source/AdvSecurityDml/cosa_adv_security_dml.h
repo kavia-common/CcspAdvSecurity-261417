@@ -493,4 +493,28 @@ AdvSecAgentRaptr_RFC_SetParamBoolValue
         char*                       ParamName,
         BOOL                        bValue
     );
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.AdvanceSecurityUserSpace.
+
+    *  AdvanceSecurityUserSpace_RFC_GetParamBoolValue
+    *  AdvanceSecurityUserSpace_RFC_SetParamBoolValue
+
+***********************************************************************/
+BOOL
+AdvanceSecurityUserSpace_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    );
+BOOL
+AdvanceSecurityUserSpace_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    );
 #endif //_COSA_ADV_SECURITY_DML_H

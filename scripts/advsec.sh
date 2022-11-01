@@ -18,6 +18,7 @@
 ##########################################################################
 source /etc/device.properties
 source /etc/log_timestamp.sh
+source /usr/bin/cujo-agent-sh-env
 
 export RUNTIME_DIR="/usr"
 if [ "$DEVICE_MODEL" = "TCHXB3" ]; then
@@ -73,12 +74,14 @@ export ADVSEC_CLOUD_HOST=/tmp/advsec_cloud_host
 export ADVSEC_ASSOC_SUCCESS=/tmp/advsec_assoc_success
 export ADVSEC_IPSETLIST_CREATED=/tmp/advsec_ipsetlist_created
 export ADVSEC_DEVICE_CERT=/tmp/cujo_xpki_cert.pem
-export ADV_PARENTAL_CONTROL_ACTIVEMACSFILE=/tmp/activemacs.json
+export ADV_PARENTAL_CONTROL_ACTIVEMACSFILE=/tmp/activemacs
 if [ "$BOX_TYPE" != "XB3" ] && [ "$BOX_TYPE" != "XF3" ]; then
 export ADVSEC_DF_ICMPv6_ENABLED_PATH=/tmp/advsec_df_icmpv6_enabled
 fi
 export ADVSEC_WS_DISCOVERY_ENABLED_PATH=/tmp/advsec_ws_discovery_enabled
 export ADVSEC_RAPTR_ENABLED_PATH=/tmp/advsec_raptr_enabled
+export ADVSEC_USERSPACE_ENABLED_PATH=/tmp/advsec_userspace_enabled
+
 export CUJO_AGENT_RULES_V4_PATH=/tmp/.cujo-agent-rules
 export CUJO_AGENT_RULES_V6_PATH=/tmp/.cujo-agent-rules_v6
 
@@ -95,6 +98,7 @@ fi
 export ADVSEC_OTM_RFC_ENABLED=`syscfg get Adv_AdvSecOTMRFCEnable`
 export ADVSEC_WS_DISCOVERY_RFC_ENABLED=`syscfg get Adv_WSDisAnaRFCEnable`
 export ADVSEC_RAPTR_RFC_ENABLED=`syscfg get Adv_RaptrRFCEnable`
+export ADVSEC_USERSPACE_RFC_ENABLED=`syscfg get Adv_AdvSecUserSpaceRFCEnable`
 
 export ADV_PARENTAL_CONTROL_ACTIVATED_LOG=ADVANCED_PARENTAL_CONTROL_ACTIVATED
 export ADV_PARENTAL_CONTROL_DEACTIVATED_LOG=ADVANCED_PARENTAL_CONTROL_DEACTIVATED
@@ -119,6 +123,8 @@ export ADV_WS_DISCOVERY_RFC_ENABLE_LOG=ADVANCE_SECURITY_WS_DISCOVERY_ENABLED
 export ADV_WS_DISCOVERY_RFC_DISABLE_LOG=ADVANCE_SECURITY_WS_DISCOVERY_DISABLED
 export ADV_RAPTR_RFC_ENABLE_LOG=ADVANCE_SECURITY_RAPTR_ENABLED
 export ADV_RAPTR_RFC_DISABLE_LOG=ADVANCE_SECURITY_RAPTR_DISABLED
+export ADV_USERSPACE_RFC_ENABLE_LOG=ADVANCE_SECURITY_USERSPACE_ENABLED
+export ADV_USERSPACE_RFC_DISABLE_LOG=ADVANCE_SECURITY_USERSPACE_DISABLED
 
 export ADVSEC_SAFEBRO_SETTING="${RW_DIR}/safebro.json"
 
