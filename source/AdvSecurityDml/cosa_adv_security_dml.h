@@ -517,4 +517,52 @@ AdvanceSecurityUserSpace_RFC_SetParamBoolValue
         char*                       ParamName,
         BOOL                        bValue
     );
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.AdvanceSecurityCujoTracer.
+
+    *  AdvanceSecurityCujoTracer_RFC_GetParamBoolValue
+    *  AdvanceSecurityCujoTracer_RFC_SetParamBoolValue
+
+***********************************************************************/
+BOOL
+AdvanceSecurityCujoTracer_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    );
+BOOL
+AdvanceSecurityCujoTracer_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    );
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.AdvanceSecurityCujoTelemetry.
+
+    *  AdvanceSecurityCujoTelemetry_RFC_GetParamBoolValue
+    *  AdvanceSecurityCujoTelemetry_RFC_SetParamBoolValue
+
+***********************************************************************/
+BOOL
+AdvanceSecurityCujoTelemetry_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    );
+BOOL
+AdvanceSecurityCujoTelemetry_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    );
 #endif //_COSA_ADV_SECURITY_DML_H

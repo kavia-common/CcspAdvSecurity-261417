@@ -110,6 +110,18 @@ then
             disable_userspace
     fi
 
+    if [ "$ADVSEC_CUJOTRACER_RFC_ENABLED" = "1" ]; then
+            enable_cujotracer
+    else
+            disable_cujotracer
+    fi
+
+    if [ "$ADVSEC_CUJOTELEMETRY_RFC_ENABLED" = "1" ]; then
+            enable_cujotelemetry
+    else
+            disable_cujotelemetry
+    fi
+
     if [ "$ADVSEC_RAPTR_RFC_ENABLED" = "1" ]; then
             enable_raptr
     else
@@ -199,6 +211,14 @@ then
 
     if [ -f $ADVSEC_USERSPACE_ENABLED_PATH ]; then
         rm $ADVSEC_USERSPACE_ENABLED_PATH
+    fi
+
+    if [ -f $ADVSEC_CUJOTRACER_ENABLED_PATH ]; then
+        rm $ADVSEC_CUJOTRACER_ENABLED_PATH
+    fi
+
+    if [ -f $ADVSEC_CUJOTELEMETRY_ENABLED_PATH ]; then
+        rm $ADVSEC_CUJOTELEMETRY_ENABLED_PATH
     fi
 
     exit 0
@@ -416,12 +436,52 @@ enable_userspace()
 
 disable_userspace()
 {
-   rm -rf $ADVSEC_USERSPACE_ENABLED_PATH
+   rm -f $ADVSEC_USERSPACE_ENABLED_PATH
    echo_t ${ADV_USERSPACE_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
 
     if [ "$1" = "RR" ] || [ "$2" = "FR" ]; then
        advsec_restart_agent "AgentUserSpace_RFC_Disabled"
        do_firewall_restart
+   fi
+}
+
+enable_cujotracer()
+{
+   touch $ADVSEC_CUJOTRACER_ENABLED_PATH
+   echo_t ${ADV_CUJOTRACER_RFC_ENABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ]; then
+       advsec_restart_agent "AgentCujoTracer_RFC_Enabled"
+   fi
+}
+
+disable_cujotracer()
+{
+   rm -f $ADVSEC_CUJOTRACER_ENABLED_PATH
+   echo_t ${ADV_CUJOTRACER_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ]; then
+       advsec_restart_agent "AgentCujoTracer_RFC_Disabled"
+   fi
+}
+
+enable_cujotelemetry()
+{
+   touch $ADVSEC_CUJOTELEMETRY_ENABLED_PATH
+   echo_t ${ADV_CUJOTELEMETRY_RFC_ENABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ]; then
+       advsec_restart_agent "AgentCujoTelemetry_RFC_Enabled"
+   fi
+}
+
+disable_cujotelemetry()
+{
+   rm -f $ADVSEC_CUJOTELEMETRY_ENABLED_PATH
+   echo_t ${ADV_CUJOTELEMETRY_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ]; then
+       advsec_restart_agent "AgentCujoTelemetry_RFC_Disabled"
    fi
 }
 
@@ -611,6 +671,22 @@ fi
 
 if [ "$1" = "-disableUS" ]; then
     disable_userspace "RR" "FR"
+fi
+
+if [ "$1" = "-enableCT" ]; then
+    enable_cujotracer "RR"
+fi
+
+if [ "$1" = "-disableCT" ]; then
+    disable_cujotracer "RR"
+fi
+
+if [ "$1" = "-enableCTD" ]; then
+    enable_cujotelemetry "RR"
+fi
+
+if [ "$1" = "-disableCTD" ]; then
+    disable_cujotelemetry "RR"
 fi
 
 if [ "$1" = "-enableWSDiscovery" ]; then

@@ -111,6 +111,18 @@ check_status()
     else
         print_telemetry_log ${ADV_USERSPACE_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
     fi
+
+    if [ -e ${ADVSEC_CUJOTRACER_ENABLED_PATH} ]; then
+        print_telemetry_log ${ADV_CUJOTRACER_RFC_ENABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    else
+        print_telemetry_log ${ADV_CUJOTRACER_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    fi
+
+    if [ -e ${ADVSEC_CUJOTELEMETRY_ENABLED_PATH} ]; then
+        print_telemetry_log ${ADV_CUJOTELEMETRY_RFC_ENABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    else
+        print_telemetry_log ${ADV_CUJOTELEMETRY_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    fi
 }
 
 print_telemetry_log()

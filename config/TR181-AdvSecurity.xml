@@ -363,6 +363,38 @@
                 </parameters>
             </object>
             <object>
+              <name>AdvanceSecurityCujoTracer</name>
+              <objectType>object</objectType>
+                <functions>
+                  <func_GetParamBoolValue>AdvanceSecurityCujoTracer_RFC_GetParamBoolValue</func_GetParamBoolValue>
+                  <func_SetParamBoolValue>AdvanceSecurityCujoTracer_RFC_SetParamBoolValue</func_SetParamBoolValue>
+                </functions>
+                <parameters>
+                  <parameter>
+                    <name>Enable</name>
+                    <type>boolean</type>
+                    <syntax>bool</syntax>
+                    <writable>true</writable>
+                  </parameter>
+                </parameters>
+            </object>
+            <object>
+              <name>AdvanceSecurityCujoTelemetry</name>
+              <objectType>object</objectType>
+                <functions>
+                  <func_GetParamBoolValue>AdvanceSecurityCujoTelemetry_RFC_GetParamBoolValue</func_GetParamBoolValue>
+                  <func_SetParamBoolValue>AdvanceSecurityCujoTelemetry_RFC_SetParamBoolValue</func_SetParamBoolValue>
+                </functions>
+                <parameters>
+                  <parameter>
+                    <name>Enable</name>
+                    <type>boolean</type>
+                    <syntax>bool</syntax>
+                    <writable>true</writable>
+                  </parameter>
+                </parameters>
+            </object>
+            <object>
               <name>AdvSecAgentRaptr</name>
               <objectType>object</objectType>
                 <functions>
