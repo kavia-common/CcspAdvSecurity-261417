@@ -29,15 +29,22 @@ fi
 KB=1024
 SAMPLING_TIME=10
 MAX_CPU_THRESHOLD=45
-MIN_RSS_THRESHOLD=$((25 * $KB)) #kb
-MAX_RSS_THRESHOLD=$((30 * $KB)) #kb
-
+MAX_MEM_SOFT_LIMIT=25
+MAX_MEM_HARD_LIMIT=30
+MIN_RSS_THRESHOLD=$(($MAX_MEM_SOFT_LIMIT * $KB)) #kb
+MAX_RSS_THRESHOLD=$(($MAX_MEM_HARD_LIMIT * $KB)) #kb
 LOWFREE_MEM_THRESHOLD=$((10 * $KB))
 
 #syscfg contains value in MB.
 max_rss=`syscfg get Advsecurity_RabidMemoryLimit`
-if [ "$max_rss" != "" ]; then
-        MAX_RSS_THRESHOLD=$(($max_rss * $KB))
+if [ "$max_rss" -le "$MAX_MEM_SOFT_LIMIT" ]; then
+    echo_t "Warning !!! syscfg Advsecurity_RabidMemoryLimit is $max_rss MB which is below \
+    the soft limit $MAX_MEM_SOFT_LIMIT MB. Reset the Advsecurity_RabidMemoryLimit to \
+    $MAX_MEM_HARD_LIMIT MB" >> $ADVSEC_AGENT_LOG_PATH
+    syscfg set Advsecurity_RabidMemoryLimit $MAX_MEM_HARD_LIMIT
+    syscfg commit
+else
+    MAX_RSS_THRESHOLD=$(($max_rss * $KB))
 fi
 
 if [ "$1" != "" ]; then
@@ -120,11 +127,11 @@ log_agent_mem_statistics()
 	echo "######################################################" >> $ADVSEC_AGENT_LOG_PATH
 
 	if [ "$total_rss_mem" -ge "$MIN_RSS_THRESHOLD" ]; then
-                echo_t "Warning !!! Reached Soft limit of 25MB HighRSS Memory" >> $ADVSEC_AGENT_LOG_PATH
+                echo_t "Warning !!! Reached Soft limit of $MAX_MEM_SOFT_LIMIT MB, current memory:$total_rss_mem" >> $ADVSEC_AGENT_LOG_PATH
 	fi
 
 	if [ "$total_rss_mem" -ge "$MAX_RSS_THRESHOLD" ]; then
-                echo_t "Reached hard limit of 30MB HighRSS Memory, restarting cujo-agent" >> $ADVSEC_AGENT_LOG_PATH
+                echo_t "Warning !!! Reached hard limit of $MAX_MEM_HARD_LIMIT MB, current memory:$total_rss_mem which is HighRSS Memory, restarting cujo-agent" >> $ADVSEC_AGENT_LOG_PATH
 		advsec_restart_agent "HighRSS"
 		exit
 	fi
