@@ -28,11 +28,12 @@
 #include "base64.h"
 #include "safec_lib_common.h"
 
-#define MIN_RABID_MEMORY_LIMIT 5
+#define MIN_AGENT_MEMORY_HARD_LIMIT 45
 #define MAX_RABID_MACCACHE_SIZE 32768
 #define MAX_RABID_DNSCACHE_SIZE 32768
 
 extern COSA_DATAMODEL_AGENT* g_pAdvSecAgent;
+static char *g_AdvWifiDataCollection = "Adv_WifiDataCollectionRFCEnable";
 
 static int urlStartsWith(const char *haystack, const char *needle)
 {
@@ -2165,7 +2166,7 @@ RabidFramework_SetParamUlongValue
         if(uValue == g_pAdvSecAgent->pRabid->uMemoryLimit)
                 return TRUE;
 
-        if (uValue <= MIN_RABID_MEMORY_LIMIT)
+        if (uValue <= MIN_AGENT_MEMORY_HARD_LIMIT)
                 return FALSE;
 
         returnStatus = CosaRabidSetMemoryLimit(g_pAdvSecAgent->pRabid, uValue);
@@ -3076,6 +3077,12 @@ AdvanceSecurityUserSpace_RFC_SetParamBoolValue
 
     if( AnscEqualString(ParamName, "Enable", TRUE))
     {
+        if ((TRUE == g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable) && (TRUE == g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable) && (FALSE == bValue))
+        {
+            CcspTraceInfo(("Unable to set the AdvSecUserSpace_RFC to FALSE since the AdWifiDataCollection_RFC is TRUE \n"));
+            CcspTraceInfo(("AdvSecUserSpace_RFCEnable:%d|AdvWifiDataCollection_RFC:%d\n", g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable, g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable));
+            return FALSE;
+        }
         if(bValue == g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable)
                 return TRUE;
         if( bValue )
@@ -3333,6 +3340,138 @@ AdvanceSecurityCujoTelemetry_RFC_SetParamBoolValue
         {
             CcspTraceInfo(("%s EXIT Error\n", __FUNCTION__));
             return  returnStatus;
+        }
+        return TRUE;
+    }
+
+    CcspTraceWarning(("Unsupported parameter '%s'\n", ParamName));
+    return FALSE;
+}
+
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.WifiDataCollection.
+
+    *  WifiDataCollection_RFC_GetParamBoolValue
+    *  WifiDataCollection_RFC_SetParamBoolValue
+
+***********************************************************************/
+/**********************************************************************
+
+    caller:     owner of this object
+
+    prototype:
+
+        BOOL
+        WifiDataCollection_RFC_GetParamBoolValue
+            (
+                ANSC_HANDLE                 hInsContext,
+                char*                       ParamName,
+                BOOL*                       pBool
+            );
+
+    description:
+
+        This function is called to retrieve Boolean parameter value;
+
+    argument:   ANSC_HANDLE                 hInsContext,
+                The instance handle;
+
+                char*                       ParamName,
+                The parameter name;
+
+                BOOL*                       pBool
+                The buffer of returned boolean value;
+
+    return:     TRUE if succeeded.
+
+**********************************************************************/
+BOOL
+WifiDataCollection_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    )
+{
+    UNREFERENCED_PARAMETER(hInsContext);
+    /* check the parameter name and return the corresponding value */
+
+    if(AnscEqualString(ParamName, "Enable", TRUE))
+    {
+        *pBool = g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable;
+        return TRUE;
+    }
+    CcspTraceWarning(("Unsupported parameter '%s'\n", ParamName));
+
+    return FALSE;
+}
+
+/**********************************************************************
+
+    caller:     owner of this object
+
+    prototype:
+
+        BOOL
+        WifiDataCollection_RFC_SetParamBoolValue
+            (
+                ANSC_HANDLE                 hInsContext,
+                char*                       ParamName,
+                BOOL                        bValue
+            );
+
+    description:
+
+        This function is called to set BOOL parameter value;
+
+    argument:   ANSC_HANDLE                 hInsContext,
+                The instance handle;
+
+                char*                       ParamName,
+                The parameter name;
+
+                BOOL                        bValue
+                The updated BOOL value;
+
+    return:     TRUE if succeeded.
+
+**********************************************************************/
+BOOL
+WifiDataCollection_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    )
+{
+    UNREFERENCED_PARAMETER(hInsContext);
+    /* check the parameter name and return the corresponding value */
+
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+    ULONG SysCfg_ASWIFIDCL_RFC = 0;
+    if(AnscEqualString(ParamName, "Enable", TRUE))
+    {
+        if ((FALSE == g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable) && (FALSE == g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable) && (TRUE == bValue))
+        {
+            CcspTraceInfo(("Unable to set the AdvWifiDataCollection_RFC to TRUE since the AdvSecUserSpace_RFC is FALSE \n"));
+            CcspTraceInfo(("AdvSecUserSpace_RFCEnable:%d|AdvWifiDataCollection_RFC:%d\n", g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable, g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable));
+            return FALSE;
+        }
+        CosaGetSysCfgUlong(g_AdvWifiDataCollection, &SysCfg_ASWIFIDCL_RFC);
+        if ((bValue == g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable) && (bValue == SysCfg_ASWIFIDCL_RFC))
+                return TRUE;
+        if(bValue)
+                returnStatus = CosaAdvWifiDataCollectionInit(g_pAdvSecAgent->pAdvWifiDataCollection_RFC);
+        else
+                returnStatus = CosaAdvWifiDataCollectionDeInit(g_pAdvSecAgent->pAdvWifiDataCollection_RFC);
+
+        if (returnStatus != ANSC_STATUS_SUCCESS)
+        {
+            CcspTraceInfo(("%s EXIT Error\n", __FUNCTION__));
+            return FALSE;
         }
         return TRUE;
     }

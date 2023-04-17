@@ -21,11 +21,18 @@
 #include "cosa_plugin_api.h"
 #include "plugin_main.h"
 
+#ifdef WIFI_DATA_COLLECTION
+#include "cujoagent_dcl_api.h"
+#endif
+
 #include "cosa_adv_security_dml.h"
 #include "cosa_adv_security_internal.h"
 #define THIS_PLUGIN_VERSION                         1
 
 COSA_DATAMODEL_AGENT* g_pAdvSecAgent = NULL;
+#ifdef WIFI_DATA_COLLECTION
+cujoagent_wifi_consumer_t *g_cujoagent_dcl = NULL;
+#endif
 
 int ANSC_EXPORT_API
 COSA_Init
@@ -96,6 +103,9 @@ COSA_Init
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvanceSecurityUserSpace_RFC_GetParamBoolValue", AdvanceSecurityUserSpace_RFC_GetParamBoolValue);
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvanceSecurityUserSpace_RFC_SetParamBoolValue", AdvanceSecurityUserSpace_RFC_SetParamBoolValue);
 
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "WifiDataCollection_RFC_GetParamBoolValue", WifiDataCollection_RFC_GetParamBoolValue);
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "WifiDataCollection_RFC_SetParamBoolValue", WifiDataCollection_RFC_SetParamBoolValue);
+
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvanceSecurityCujoTracer_RFC_GetParamBoolValue", AdvanceSecurityCujoTracer_RFC_GetParamBoolValue);
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvanceSecurityCujoTracer_RFC_SetParamBoolValue", AdvanceSecurityCujoTracer_RFC_SetParamBoolValue);
 
@@ -104,6 +114,14 @@ COSA_Init
 
     /* Create Object for Settings */
     g_pAdvSecAgent = (PCOSA_DATAMODEL_AGENT)CosaSecurityCreate();
+
+#ifdef WIFI_DATA_COLLECTION
+    g_cujoagent_dcl = AnscAllocateMemory(sizeof *g_cujoagent_dcl);
+    if (!g_cujoagent_dcl)
+    {
+        CcspTraceError(("%s: failed to allocate the memory for wifi data collection consumer\n", __FUNCTION__));
+    }
+#endif
 
     if ( g_pAdvSecAgent )
     {
@@ -142,4 +160,12 @@ COSA_Unload
     }
 
     g_pAdvSecAgent = NULL;
+
+#ifdef WIFI_DATA_COLLECTION
+    if (g_cujoagent_dcl)
+    {
+        AnscFreeMemory(g_cujoagent_dcl);
+    }
+    g_cujoagent_dcl = NULL;
+#endif
 }

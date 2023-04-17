@@ -41,7 +41,7 @@
 #include <syscfg/syscfg.h>
 #include "safec_lib_common.h"
 #include "secure_wrapper.h"
-#include <rbus.h>
+#include <rbus/rbus.h>
 #if defined(_COSA_BCM_MIPS_)
 #include <ccsp/dpoe_hal.h>
 #else
@@ -51,11 +51,18 @@
 #include <autoconf.h>
 #endif
 
+#ifdef WIFI_DATA_COLLECTION
+#include "cujoagent_dcl_api.h"
+#endif
+
 /* sysevent definations */
 #define ADVSEC_SYSEVENT_BRIDGE_MODE_EVENT "bridge_mode"
 #define ADVSEC_SYSEVENT_CLOUD_HOST_IP "advsec_host_ip"
 #define ADVSEC_SYSEVENT_MAP_T_CONFIG_CHANGED_EVENT "mapt_config_flag"
 #define ADVSEC_SYSEVENT_CURRENT_WAN_IFNAME_EVENT "current_wan_ifname"
+
+#define LEVL_DML "Device.WiFi.Levl"
+#define WIFI_MGMT_FRAME_RBUS_ENABLE_DML "Device.WiFi.WiFi_Mgmt_Frame_Rbus_Enable"
 
 #define ADVSEC_WAIT_FOR_TIMEOUT (60 * 60)
 #define MAX_VALUE 32
@@ -77,6 +84,7 @@
 #define ADVSEC_CONFIG_PARAMS_HW_PATH "/tmp/advsec_config_params/HWVER"
 #define ADVSEC_CONFIG_PARAMS_CM_MAC_PATH "/tmp/advsec_config_params/CMMAC"
 #define ADVSEC_INITIALIZED_FILE_PATH "/tmp/advsec_initialized"
+#define ADVSEC_WIFIDCL_INIT_FILE_PATH "/tmp/advsec_wifidcl_init"
 #define ADVSEC_CLOUD_HOST "/tmp/advsec_cloud_host"
 #define ADVSEC_CLOUD_IP "/tmp/advsec_cloud_ipv4"
 #define ADVSEC_DEFAULT_CM_MAC "00:1A:2B:11:22:33"
@@ -96,6 +104,8 @@
 #if defined(_PLATFORM_RASPBERRYPI_) || defined(_PLATFORM_TURRIS_)
 #include "ccsp_vendor.h"
 #endif
+
+rbusHandle_t rbus_handle;
 
 extern ANSC_HANDLE bus_handle;
 extern char g_Subsystem[32];
@@ -123,6 +133,7 @@ static char *g_WSDiscoveryAnalysisEnabled = "Adv_WSDisAnaRFCEnable";
 static char *g_AdvSecOTMEnabled = "Adv_AdvSecOTMRFCEnable";
 static char *g_AdvSecUserSpaceEnabled = "Adv_AdvSecUserSpaceRFCEnable";
 static char *g_RaptrEnabled = "Adv_RaptrRFCEnable";
+static char *g_AdvWifiDataCollection = "Adv_WifiDataCollectionRFCEnable";
 static char *g_AdvSecCujoTracerEnabled = "Adv_AdvSecCujoTracerRFCEnable";
 static char *g_AdvSecCujoTelemetryEnabled = "Adv_AdvSecCujoTelemetryRFCEnable";
 
@@ -373,6 +384,121 @@ static void eventReceiveHandler(
     }
 }
 #endif
+
+static void wifiEventReceiveHandler(
+    rbusHandle_t handle,
+    rbusEvent_t const* event,
+    rbusEventSubscription_t* subscription)
+{
+    (void)handle;
+    (void)subscription;
+
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+    const char* eventName = event->name;
+    rbusValue_t valBuff;
+    valBuff = rbusObject_GetValue(event->data, NULL);
+    if(!valBuff)
+    {
+        CcspTraceWarning(("AdvSecurityEventConsumer : FAILED, value is NULL\n"));
+    }
+    else
+    {
+        BOOL newValue = rbusValue_GetBoolean(valBuff);
+        if ((strcmp(eventName, LEVL_DML) == 0) || (strcmp(eventName, WIFI_MGMT_FRAME_RBUS_ENABLE_DML) == 0))
+        {
+            CcspTraceWarning(("AdvSecurityEventConsumer : New value of WiFi_Mgmt_Frame_Rbus_Enable / Levl is = %s\n", newValue ? "true" : "false"));
+            if (g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable && !newValue)
+            {
+                CcspTraceWarning(("Disabling WifiDataCollection RFC\n"));
+                returnStatus = CosaAdvWifiDataCollectionDeInit(g_pAdvSecAgent->pAdvWifiDataCollection_RFC);
+                if (returnStatus != ANSC_STATUS_SUCCESS)
+                {
+                    CcspTraceError(("%s EXIT Error\n", __FUNCTION__));
+                }
+            }
+        }
+    }
+}
+
+BOOL Wifi_Get_Status(const char *pParamName)
+{
+   ANSC_STATUS ret = ANSC_STATUS_SUCCESS;
+   char Value[128] = {0};
+   errno_t      rc = -1;
+   int ind         = -1;
+
+   ret = Wifi_GetParameterValue(pParamName, Value);
+
+   if (ret == ANSC_STATUS_SUCCESS)
+   {
+       if (Value[0] != '\0')
+       {
+           CcspTraceInfo(("%s: %s Status : %s\n", __FUNCTION__, pParamName, Value));
+           rc = strcmp_s("true", strlen("true"), Value, &ind);
+           ERR_CHK(rc);
+           if((!ind) && (rc == EOK))
+           {
+             return TRUE;
+           }
+       }
+   }
+   return FALSE;
+}
+
+/* Get parameter value API */
+ANSC_STATUS Wifi_GetParameterValue(const char *pParamName, char *pReturnVal)
+{
+    int                    ret = 0;
+    rbusValue_t            value;
+    rbusValueType_t        rbusValueType ;
+    char                   *pStrVal            = NULL;
+
+    /* rbus get parameter value */
+    if(rbus_handle == NULL)
+    {
+        return ANSC_STATUS_FAILURE;
+    }
+
+    CcspTraceInfo(("%s Rbus Invoke\n",__FUNCTION__));
+    /* Init rbus variable */
+    rbusValue_Init(&value);
+
+    /* Get the value of a single parameter */
+    ret = rbus_get(rbus_handle, pParamName, &value);
+
+    if(ret != RBUS_ERROR_SUCCESS )
+    {
+        CcspTraceWarning(("%s-%d Rbus Error code:%d\n",__FUNCTION__,__LINE__, ret));
+        return ANSC_STATUS_FAILURE;
+    }
+
+    rbusValueType = rbusValue_GetType(value);
+
+    /* Update the parameter value */
+    if(rbusValueType == RBUS_BOOLEAN)
+    {
+        if (rbusValue_GetBoolean(value)){
+            pStrVal= "true";
+        } else {
+            pStrVal = "false";
+        }
+        strncpy( pReturnVal, pStrVal, strlen( pStrVal ) + 1 );
+    }
+    else
+    {
+        pStrVal = rbusValue_ToString(value, NULL, 0);
+        if (pStrVal)
+        {
+            strncpy( pReturnVal, pStrVal, strlen( pStrVal ) + 1 );
+            free(pStrVal);
+            pStrVal = NULL;
+        }
+    }
+
+    /* release rbus variable */
+    rbusValue_Release(value);
+    return ANSC_STATUS_SUCCESS;
+}
 
 ANSC_STATUS CosaAdvSecFetchSbConfig(char* paramName, char* pValue, ULONG* pUlSize, ULONG* puLong)
 {
@@ -626,6 +752,15 @@ CosaSecurityCreate
         return  (ANSC_HANDLE)NULL;
     }
 
+    pMyObject->pAdvWifiDataCollection_RFC = (PCOSA_DATAMODEL_ADVSECWIFIDATACOLLECTION_RFC)AnscAllocateMemory(sizeof(COSA_DATAMODEL_ADVSECWIFIDATACOLLECTION_RFC));
+
+    if ( !pMyObject->pAdvWifiDataCollection_RFC )
+    {
+        CcspTraceInfo(("%s exit ERROR \n", __FUNCTION__));
+        AnscFreeMemory((ANSC_HANDLE)pMyObject);
+        return  (ANSC_HANDLE)NULL;
+    }
+
     pMyObject->pRaptr_RFC = (PCOSA_DATAMODEL_RAPTR_RFC)AnscAllocateMemory(sizeof(COSA_DATAMODEL_RAPTR_RFC));
 
     if ( !pMyObject->pRaptr_RFC )
@@ -664,6 +799,7 @@ CosaSecurityInitialize
     ULONG                   ValueWSA_RFC = 0;
     ULONG                   ValueASOTM_RFC = 0;
     ULONG                   ValueASUSERSPACE_RFC = 0;
+    ULONG                   ValueASWIFIDCL_RFC = 0;
     ULONG                   ValueASCUJOTRACER_RFC = 0;
     ULONG                   ValueASCUJOTELEMETRY_RFC = 0;
     ULONG                   ValueRAPTR_RFC = 0;
@@ -678,6 +814,16 @@ CosaSecurityInitialize
     char deviceMac[64]={'\0'};
     char manufacturer[64]={'\0'};
     errno_t rc = -1;
+
+    int ret = RBUS_ERROR_SUCCESS;
+
+    ret = rbus_open(&rbus_handle, "AdvSecurityEventConsumer");
+    if(ret != RBUS_ERROR_SUCCESS)
+    {
+        CcspTraceError(("AdvSecurityEventConsumer: rbus_open failed: %d\n", ret));
+        return ANSC_STATUS_FAILURE;
+    }
+
 #if defined(_COSA_BCM_MIPS_)
     dpoe_mac_address_t tDpoe_Mac;
 #else
@@ -860,6 +1006,7 @@ CosaSecurityInitialize
     CosaGetSysCfgUlong(g_WSDiscoveryAnalysisEnabled, &ValueWSA_RFC);
     CosaGetSysCfgUlong(g_AdvSecOTMEnabled, &ValueASOTM_RFC);
     CosaGetSysCfgUlong(g_AdvSecUserSpaceEnabled, &ValueASUSERSPACE_RFC);
+    CosaGetSysCfgUlong(g_AdvWifiDataCollection, &ValueASWIFIDCL_RFC);
     CosaGetSysCfgUlong(g_AdvSecCujoTracerEnabled, &ValueASCUJOTRACER_RFC);
     CosaGetSysCfgUlong(g_AdvSecCujoTelemetryEnabled, &ValueASCUJOTELEMETRY_RFC);
     CosaGetSysCfgUlong(g_RaptrEnabled, &ValueRAPTR_RFC);
@@ -878,6 +1025,16 @@ CosaSecurityInitialize
     g_pAdvSecAgent->pWSDiscoveryAnalysis_RFC->bEnable = ValueWSA_RFC;
     g_pAdvSecAgent->pAdvSecOTM_RFC->bEnable = ValueASOTM_RFC;
     g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable = ValueASUSERSPACE_RFC;
+    if ((g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable == TRUE) &&
+        (Wifi_Get_Status(WIFI_MGMT_FRAME_RBUS_ENABLE_DML) == TRUE) &&
+        (Wifi_Get_Status(LEVL_DML) == TRUE))
+    {
+        g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable = ValueASWIFIDCL_RFC;
+    }
+    else
+    {
+        g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable = FALSE;
+    }
     g_pAdvSecAgent->pAdvSecCujoTracer_RFC->bEnable = ValueASCUJOTRACER_RFC;
     g_pAdvSecAgent->pAdvSecCujoTelemetry_RFC->bEnable = ValueASCUJOTELEMETRY_RFC;
     g_pAdvSecAgent->pRaptr_RFC->bEnable = ValueRAPTR_RFC;
@@ -909,24 +1066,25 @@ CosaSecurityInitialize
     advsec_handle_sysevent_async();
 
 #ifdef WAN_FAILOVER_SUPPORTED
-    int ret = RBUS_ERROR_SUCCESS;
-    rbusHandle_t handle;
-
-    ret = rbus_open(&handle, "AdvSecurityEventConsumer");
-    if(ret != RBUS_ERROR_SUCCESS)
-    {
-        CcspTraceError(("AdvSecurityEventConsumer: rbus_open failed: %d\n", ret));
-        return ANSC_STATUS_FAILURE;
-    }
-
-    ret = rbusEvent_Subscribe(handle, "Device.X_RDK_WanManager.CurrentActiveInterface", eventReceiveHandler, NULL, 0);
+    ret = rbusEvent_Subscribe(rbus_handle, "Device.X_RDK_WanManager.CurrentActiveInterface", eventReceiveHandler, NULL, 0);
     if(ret != RBUS_ERROR_SUCCESS)
     {
         CcspTraceError(("AdvSecurityEventConsumer: rbusEvent_Subscribe failed: %d\n", ret));
         return ANSC_STATUS_FAILURE;
     }
 #endif
-
+    ret = rbusEvent_Subscribe(rbus_handle, LEVL_DML, wifiEventReceiveHandler, NULL, 0);
+    if(ret != RBUS_ERROR_SUCCESS)
+    {
+        CcspTraceError(("AdvSecurityEventConsumer: rbusEvent_Subscribe %s failed: %d\n", LEVL_DML, ret));
+        return ANSC_STATUS_FAILURE;
+    }
+    ret = rbusEvent_Subscribe(rbus_handle, WIFI_MGMT_FRAME_RBUS_ENABLE_DML, wifiEventReceiveHandler, NULL, 0);
+    if(ret != RBUS_ERROR_SUCCESS)
+    {
+        CcspTraceError(("AdvSecurityEventConsumer: rbusEvent_Subscribe %s failed: %d\n",WIFI_MGMT_FRAME_RBUS_ENABLE_DML, ret));
+        return ANSC_STATUS_FAILURE;
+    }
     return returnStatus;
 }
 
@@ -942,6 +1100,7 @@ CosaSecurityRemove
 
     /* Remove self */
     AnscFreeMemory((ANSC_HANDLE)pMyObject);
+    rbus_close(rbus_handle);
     CcspTraceInfo(("%s EXIT \n", __FUNCTION__));
 
     return returnStatus;
@@ -991,10 +1150,145 @@ ANSC_STATUS CosaSetSysCfgUlong(char* setting, ULONG value)
     return ret;
 }
 
+ANSC_STATUS CosaAdvWifiDataConsumerInit(void)
+{
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+#ifdef WIFI_DATA_COLLECTION
+    returnStatus = cujoagent_wifidatacollection_init(g_cujoagent_dcl);
+    if (ANSC_STATUS_SUCCESS != returnStatus)
+    {
+         CcspTraceError(("%s: failed to initialize wifi data collection\n", __FUNCTION__));
+    }
+#endif
+    return returnStatus;
+}
+
+ANSC_STATUS CosaAdvWifiDataConsumerDeInit(void)
+{
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+#ifdef WIFI_DATA_COLLECTION
+    returnStatus = cujoagent_wifidatacollection_deinit(g_cujoagent_dcl);
+    if (ANSC_STATUS_SUCCESS != returnStatus)
+    {
+         CcspTraceError(("%s: failed to deinitialize wifi data collection\n", __FUNCTION__));
+    }
+#endif
+    return returnStatus;
+}
+
+ANSC_STATUS CosaAdvWifiDataCollectionInit(ANSC_HANDLE hThisObject)
+{
+    UNREFERENCED_PARAMETER(hThisObject);
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+    errno_t rc = -1;
+
+    if ((Wifi_Get_Status(LEVL_DML) == TRUE) &&
+        (Wifi_Get_Status(WIFI_MGMT_FRAME_RBUS_ENABLE_DML) == TRUE) &&
+        (g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable == TRUE))
+    {
+        returnStatus = CosaAdvWifiDataConsumerInit();
+        if (ANSC_STATUS_SUCCESS != returnStatus)
+        {
+            return returnStatus;
+        }
+        rc = v_secure_system("touch " ADVSEC_WIFIDCL_INIT_FILE_PATH);
+        if(!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
+        {
+            CcspTraceWarning(("Failed to touch %s", ADVSEC_WIFIDCL_INIT_FILE_PATH));
+        }
+
+        returnStatus = CosaSetSysCfgUlong(g_AdvWifiDataCollection, 1);
+        if (ANSC_STATUS_SUCCESS != returnStatus)
+        {
+            CcspTraceWarning(("%s: syscfg_set failure.", __FUNCTION__));
+            return returnStatus;
+        }
+
+        g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable = TRUE;
+
+        rc = v_secure_system(TEMP_DOWNLOAD_LOCATION"/usr/ccsp/advsec/start_adv_security.sh -enableWifiDCL &");
+        if (!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
+        {
+           CcspTraceError(("%s: -enableWifiDCL failed rc = %d\n", __FUNCTION__, WEXITSTATUS(rc)));
+        }
+
+        CcspTraceWarning(("AdvSecWifiDataCollection_RFCEnable:TRUE\n"));
+    }
+    else
+    {
+        CcspTraceWarning(("RFC WiFi_Mgmt_Frame_Rbus_Enable / Levl not enabled\n"));
+        returnStatus = ANSC_STATUS_FAILURE;
+    }
+    return returnStatus;
+}
+
+ANSC_STATUS CosaAdvWifiDataCollectionDeInit(ANSC_HANDLE hThisObject)
+{
+    UNREFERENCED_PARAMETER(hThisObject);
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+    errno_t rc = -1;
+
+    returnStatus = CosaAdvWifiDataConsumerDeInit();
+    if (ANSC_STATUS_SUCCESS != returnStatus)
+    {
+        return returnStatus;
+    }
+    rc = v_secure_system("rm " ADVSEC_WIFIDCL_INIT_FILE_PATH);
+    if(!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
+    {
+        CcspTraceWarning(("Failed to remove %s", ADVSEC_WIFIDCL_INIT_FILE_PATH));
+    }
+
+    returnStatus = CosaSetSysCfgUlong(g_AdvWifiDataCollection, 0);
+    if (ANSC_STATUS_SUCCESS != returnStatus)
+    {
+        CcspTraceWarning(("%s: syscfg_set failure.", __FUNCTION__));
+        return returnStatus;
+    }
+
+    g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable = FALSE;
+
+    rc = v_secure_system(TEMP_DOWNLOAD_LOCATION"/usr/ccsp/advsec/start_adv_security.sh -disableWifiDCL &");
+    if (!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
+    {
+       CcspTraceError(("%s: -disableWifiDCL failed rc = %d\n", __FUNCTION__, WEXITSTATUS(rc)));
+    }
+
+    CcspTraceWarning (("AdvSecWifiDataCollection_RFCEnable:FALSE\n"));
+    return returnStatus;
+}
+
+
 ANSC_STATUS CosaAdvSecInit()
 {
     ANSC_STATUS  returnStatus = ANSC_STATUS_SUCCESS;
-    int ret =0;
+    int ret = 0;
+    errno_t rc = -1;
+    if ((g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable == 1) &&
+        (Wifi_Get_Status(LEVL_DML) == TRUE) &&
+        (Wifi_Get_Status(WIFI_MGMT_FRAME_RBUS_ENABLE_DML) == TRUE))
+    {
+        returnStatus = CosaAdvWifiDataConsumerInit();
+        if (returnStatus != ANSC_STATUS_SUCCESS)
+        {
+            CcspTraceWarning(("%s: failed to initialize wifi data collection\n", __FUNCTION__));
+            g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable = 0;
+        }
+        else
+        {
+            rc = v_secure_system("touch " ADVSEC_WIFIDCL_INIT_FILE_PATH);
+            if(!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
+            {
+                CcspTraceWarning(("Failed to touch %s", ADVSEC_WIFIDCL_INIT_FILE_PATH));
+            }
+        }
+    }
+    else
+    {
+        // To avoid de-initialize wifi data collection
+        g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable = 0;
+    }
+
     ret = v_secure_system(TEMP_DOWNLOAD_LOCATION"/usr/ccsp/advsec/start_adv_security.sh -enable &");
     if(ret !=0)
     {
@@ -1008,8 +1302,27 @@ ANSC_STATUS CosaAdvSecInit()
 
 ANSC_STATUS CosaAdvSecDeInit()
 {
-    ANSC_STATUS  returnStatus = ANSC_STATUS_SUCCESS;    
+    ANSC_STATUS  returnStatus = ANSC_STATUS_SUCCESS;
     int ret = 0;
+    errno_t rc = -1;
+
+    if (g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable == 1)
+    {
+        returnStatus = CosaAdvWifiDataConsumerDeInit();
+        if (returnStatus != ANSC_STATUS_SUCCESS)
+        {
+            CcspTraceWarning(("%s: failed to deinitialize wifi data collection\n", __FUNCTION__));
+        }
+        else
+        {
+            rc = v_secure_system("rm " ADVSEC_WIFIDCL_INIT_FILE_PATH);
+            if(!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
+            {
+                CcspTraceWarning(("Failed to remove %s", ADVSEC_WIFIDCL_INIT_FILE_PATH));
+            }
+        }
+    }
+
     ret = v_secure_system(TEMP_DOWNLOAD_LOCATION"/usr/ccsp/advsec/start_adv_security.sh -disable &");
     if(ret !=0)
     {

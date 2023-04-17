@@ -103,6 +103,17 @@ AC_ARG_ENABLE([downloadmodule],
 esac],[DOWNLOADMODULE=false])
 AM_CONDITIONAL([DOWNLOADMODULE], [test x$DOWNLOADMODULE = xtrue])
 
+AC_ARG_ENABLE([wifidcl],
+AS_HELP_STRING([--enable-wifidcl],
+               [enable wifi data collection]),
+[case "${enableval}" in
+    yes) wifidcl=true ;;
+    no) wifidcl=false ;;
+    *) AC_MSG_ERROR([bad value ${enableval} for --enable-wifidcl]) ;;
+esac],
+[wifidcl=false])
+AM_CONDITIONAL([WIFI_DATA_COLLECTION], [test x$wifidcl = xtrue])
+
 AC_CONFIG_FILES(
 	source/AdvSecuritySsp/Makefile
 	source/AdvSecurityDml/Makefile

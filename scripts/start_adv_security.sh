@@ -28,7 +28,6 @@ start_device_services()
 if [ "$1" = "-enable" ]
 then
 
-
     bridge_mode=`syscfg get bridge_mode`
     if [ "$bridge_mode" = "2" ]; then
         echo_t "Advanced Security : Device is in Bridge Mode, do not launch agent!" >> ${ADVSEC_AGENT_LOG_PATH}
@@ -128,6 +127,12 @@ then
             disable_raptr
     fi
 
+    if [ "$ADVSEC_WIFIDATACOLLECTION_RFC_ENABLED" = "1" ]; then
+            enable_wifidatacollection
+    else
+            disable_wifidatacollection
+    fi
+
     do_firewall_restart "wait"
 
     if [ -f $ADVSEC_RAPTR_ENABLED_PATH ]; then
@@ -221,6 +226,10 @@ then
 
     if [ -f $ADVSEC_CUJOTELEMETRY_ENABLED_PATH ]; then
         rm $ADVSEC_CUJOTELEMETRY_ENABLED_PATH
+    fi
+
+    if [ -f $ADVSEC_WIFIDATACOLLECTION_ENABLED_PATH ]; then
+        rm $ADVSEC_WIFIDATACOLLECTION_ENABLED_PATH
     fi
 
     exit 0
@@ -493,6 +502,28 @@ disable_cujotelemetry()
    fi
 }
 
+enable_wifidatacollection()
+{
+    if [ -f $ADVSEC_WIFIDCL_INIT_PATH ]; then
+        touch $ADVSEC_WIFIDATACOLLECTION_ENABLED_PATH
+        echo_t ${ADV_WIFIDATACOLLECTION_RFC_ENABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+        if [ "$1" = "RR" ]; then
+            advsec_restart_agent "AgentWifiDataCollection_RFC_Enabled"
+        fi
+    fi
+}
+
+disable_wifidatacollection()
+{
+   rm -rf $ADVSEC_WIFIDATACOLLECTION_ENABLED_PATH
+   echo_t ${ADV_WIFIDATACOLLECTION_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ]; then
+       advsec_restart_agent "AgentWifiDataCollection_RFC_Disabled"
+   fi
+}
+
 enable_raptr()
 {
     touch $ADVSEC_RAPTR_ENABLED_PATH
@@ -679,6 +710,14 @@ fi
 
 if [ "$1" = "-disableUS" ]; then
     disable_userspace "RR" "FR"
+fi
+
+if [ "$1" = "-enableWifiDCL" ]; then
+    enable_wifidatacollection "RR"
+fi
+
+if [ "$1" = "-disableWifiDCL" ]; then
+    disable_wifidatacollection "RR"
 fi
 
 if [ "$1" = "-enableCT" ]; then
