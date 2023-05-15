@@ -47,6 +47,8 @@ export LUAJSON_MODULE_PATH="/lib/modules/$(uname -r)/luajson.ko"
 export LUNATIK_MODULE_PATH="/lib/modules/$(uname -r)/lunatik.ko"
 export LUAPUMA_MODULE_PATH="/lib/modules/$(uname -r)/luapuma.ko"
 export LUAKCRYPTO_MODULE_PATH="/lib/modules/$(uname -r)/luakcrypto.ko"
+export NF_NETLINK_QUEUE_MODULE_PATH="/lib/modules/$(uname -r)/kernel/net/netfilter/nfnetlink_queue.ko"
+export NF_NETLINK_QUEUE_PROC_PATH="/proc/self/net/netfilter/nfnetlink_queue"
 
 export RW_DIR="/tmp"
 export INFO_DIR="${RW_DIR}/advsec"
@@ -306,6 +308,18 @@ advsec_module_load()
 		mount -t sysfs none /sys -n
 		if [ "$?" = "0" ]; then
 			sysfs_mount="1"
+		fi
+	fi
+
+	if [ ! -f $NF_NETLINK_QUEUE_PROC_PATH ]; then
+		echo_t "[ADVSEC] $NF_NETLINK_QUEUE_PROC_PATH not present" >> $ADVSEC_AGENT_LOG_PATH
+		echo_t "[ADVSEC] Load nfnetlink_queue kernel module manually" >> $ADVSEC_AGENT_LOG_PATH
+		insmod $NF_NETLINK_QUEUE_MODULE_PATH 2>> $ADVSEC_AGENT_LOG_PATH
+		STATUS=$?
+		if [ ${STATUS} ]; then
+			echo_t "[ADVSEC] kernel module nfnetlink_queue successfully loaded" >> $ADVSEC_AGENT_LOG_PATH
+		else
+                	echo_t "[ADVSEC] Unable to load nfnetlink_queue kernel module" >> $ADVSEC_AGENT_LOG_PATH
 		fi
 	fi
 
