@@ -128,8 +128,6 @@ then
             disable_raptr
     fi
 
-    rm $ADVSEC_INITIALIZING
-
     do_firewall_restart "wait"
 
     if [ -f $ADVSEC_RAPTR_ENABLED_PATH ]; then
@@ -164,6 +162,10 @@ then
         echo_t ${AGENT_RUNNING_AS_ROOT_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
     elif [ "${AGENT_USER}" = "${CUJO_AGENT_USER_NAME}" ]; then
         echo_t ${AGENT_RUNNING_AS_NON_ROOT_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+    fi
+
+    if [ -f $ADVSEC_INITIALIZING ]; then
+        rm $ADVSEC_INITIALIZING
     fi
 
     exit 0
@@ -231,6 +233,12 @@ start_agent_services()
     advsec_agent_create_ipsets
     advsec_start_agent
     advsec_wait_for_agent
+
+    if [ ${EXIT_STATUS} -ne 0 ]; then
+        echo_t "${CUJO_AGENT_LOG} is not active...exiting..." >> ${ADVSEC_AGENT_LOG_PATH}
+        rm $ADVSEC_INITIALIZING
+        exit 0
+    fi
 
     if [ "$DF_ENABLED" = "1" ]; then
         advsec_agent_start_fp

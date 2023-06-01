@@ -63,7 +63,7 @@ get_agent_pid_list()
 {
 	AGENT_PROC=${CUJO_AGENT}
 	for agent in ${AGENT_PROC}; do
-    		PID=`pidof $agent`
+		PID=`pidof $agent`
 		if [ "$PID" != "" ]; then
 			PID_LIST="$PID_LIST $PID"
 		fi
@@ -131,7 +131,7 @@ log_agent_mem_statistics()
 	fi
 
 	if [ "$total_rss_mem" -ge "$MAX_RSS_THRESHOLD" ]; then
-                echo_t "Warning !!! Reached hard limit of $MAX_MEM_HARD_LIMIT MB, current memory:$total_rss_mem which is HighRSS Memory, restarting cujo-agent" >> $ADVSEC_AGENT_LOG_PATH
+                echo_t "Warning !!! Reached hard limit of $MAX_MEM_HARD_LIMIT MB, current memory:$total_rss_mem which is HighRSS Memory, restarting $CUJO_AGENT" >> $ADVSEC_AGENT_LOG_PATH
 		advsec_restart_agent "HighRSS"
 		exit
 	fi
@@ -164,6 +164,34 @@ log_agent_mem_statistics()
 }
 
 get_agent_pid_list
+
+if [ "${PID_LIST}" = "" ]; then
+	if [ -f $ADVSEC_INITIALIZING ]; then
+		advsec_wait_for_agent
+		if [ ${EXIT_STATUS} -ne 0 ]; then
+			echo_t "$CUJO_AGENT_LOG process is not running" >> $ADVSEC_AGENT_LOG_PATH
+			rm $ADVSEC_INITIALIZING
+			exit 0
+		fi
+		# advsec agent is up after waiting
+		if [ -f $ADVSEC_INITIALIZING ]; then
+			rm $ADVSEC_INITIALIZING
+		fi
+		get_agent_pid_list
+	else
+		# advsec agent got crashed
+		echo_t "$CUJO_AGENT_LOG process is not running" >> $ADVSEC_AGENT_LOG_PATH
+		exit 0
+	fi
+else
+	# remove ADVSEC_INITIALIZING file if advsec agent PID is alive
+	if [ -f $ADVSEC_INITIALIZING ]; then
+		advsec_wait_for_agent
+		if [ -f $ADVSEC_INITIALIZING ]; then
+			rm $ADVSEC_INITIALIZING
+		fi
+	fi
+fi
 
 log_agent_mem_statistics
 
