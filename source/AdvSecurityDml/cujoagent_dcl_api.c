@@ -34,6 +34,18 @@ static int cujoagent_consumer_init(cujoagent_wifi_consumer_t *consumer) {
     goto err;
   }
 
+  consumer->epfd_m = epoll_create1(EPOLL_CLOEXEC);
+  if (consumer->epfd_m == -1) {
+    msg = "Failed to create an epoll instance";
+    goto err;
+  }
+
+  consumer->efd_m = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+  if (consumer->efd_m == -1) {
+    msg = "Failed to create eventfd";
+    goto err;
+  }
+
   consumer->epfd_c = epoll_create1(EPOLL_CLOEXEC);
   if (consumer->epfd_c == -1) {
     msg = "Failed to create an epoll instance";
@@ -93,6 +105,14 @@ static void cujoagent_consumer_deinit(cujoagent_wifi_consumer_t *consumer) {
     free(consumer->subscriptions);
   }
 
+  if (consumer->epfd_m >= 0) {
+    close(consumer->epfd_m);
+  }
+
+  if (consumer->efd_m >= 0) {
+    close(consumer->efd_m);
+  }
+
   if (consumer->epfd_c >= 0) {
     close(consumer->epfd_c);
   }
@@ -148,10 +168,30 @@ static void cujoagent_update_decoded_wifi_structs(
 
 static int cujoagent_socket_init(cujoagent_wifi_consumer_t *consumer) {
   char *msg = NULL;
+  char *dir = NULL;
+  char *dir_name = NULL;
+  struct sockaddr_un saddr = {.sun_family = AF_UNIX};
+  size_t size = sizeof(saddr.sun_path);
+  int count = snprintf(saddr.sun_path, size, "%s", CCSP_CUJOAGENT_SOCK_PATH);;
+  int cmd = 0;
 
-  char *dir = dirname(strdup(CCSP_CUJOAGENT_SOCK_PATH));
-  int cmd = v_secure_system("mkdir -p %s", dir);
-  free(dir);
+  consumer->sock_fd = -1;
+  // Allocate memory and check for allocation errors
+  dir_name = strdup(CCSP_CUJOAGENT_SOCK_PATH);
+  if (dir_name == NULL) {
+    msg = "strdup failed";
+    return -1;
+  }
+
+  dir = dirname(dir_name);
+
+  cmd = v_secure_system("mkdir -p %s", dir);
+
+  if (dir_name != NULL) {
+    free(dir_name);
+    dir_name = NULL;
+  }
+
   if (cmd != 0) {
     msg = "Failed to create parent directory for the socket path";
     goto err;
@@ -168,10 +208,6 @@ static int cujoagent_socket_init(cujoagent_wifi_consumer_t *consumer) {
     goto err;
   }
 
-  struct sockaddr_un saddr = {.sun_family = AF_UNIX};
-
-  size_t size = sizeof(saddr.sun_path);
-  int count = snprintf(saddr.sun_path, size, "%s", CCSP_CUJOAGENT_SOCK_PATH);
   if (count < 0 || count >= (int)size) {
     msg = "Socket filepath doesn't fit into buffer";
     goto err;
@@ -187,6 +223,10 @@ static int cujoagent_socket_init(cujoagent_wifi_consumer_t *consumer) {
 
 err:
   CcspTraceError(("%s\n", msg));
+  if (consumer->sock_fd >= 0) {
+    close(consumer->sock_fd);
+    consumer->sock_fd = -1;
+  }
   return -1;
 }
 
@@ -296,15 +336,21 @@ static int cujoagent_tlv_handshake(cujoagent_wifi_consumer_t *consumer,
 static void *cujoagent_socket_loop(void *arg) {
   cujoagent_wifi_consumer_t *consumer = arg;
   char *msg = NULL;
+  char buf[MAX_SOCK_RECV_BUFFER] = {0};
+  struct sockaddr_un paddr = {0};
+  socklen_t addr_len = sizeof(struct sockaddr_un);
+  struct epoll_event ev;
+  struct epoll_event events[MAX_EPOLL_EVENTS] = {0};
+  int nfds = 0;
+  int efd = 0;
+  uint32_t event = 0;
+  uint64_t u = NOTIFY_NONE;
+  cujoagent_notify_t notify = NOTIFY_NONE;
 
   if (cujoagent_socket_init(consumer) != 0) {
     msg = "Failed to initialize a socket";
     goto err;
   }
-
-  char buf[MAX_SOCK_RECV_BUFFER] = {0};
-  struct sockaddr_un paddr = {0};
-  socklen_t addr_len = sizeof(struct sockaddr_un);
 
   /* Blocking call, get a hello first and only then proceed further */
   if (cujoagent_tlv_handshake(consumer, &paddr, &addr_len, buf) != 0) {
@@ -312,7 +358,8 @@ static void *cujoagent_socket_loop(void *arg) {
     goto err;
   }
 
-  struct epoll_event ev = {.events = EPOLLIN, .data.fd = consumer->sock_fd};
+  ev.events = EPOLLIN;
+  ev.data.fd = consumer->sock_fd;
   if (epoll_ctl(consumer->epfd_s, EPOLL_CTL_ADD, consumer->sock_fd, &ev)) {
     msg = "Failed to add a socket fd to epoll interest list";
     goto err;
@@ -333,13 +380,6 @@ static void *cujoagent_socket_loop(void *arg) {
     msg = "Failed to add the socket loop evenfd to an epoll interest list";
     goto err;
   }
-
-  struct epoll_event events[MAX_EPOLL_EVENTS] = {0};
-  int nfds = 0;
-  int efd = 0;
-  uint32_t event = 0;
-  uint64_t u = NOTIFY_NONE;
-  cujoagent_notify_t notify = NOTIFY_NONE;
 
   pthread_mutex_lock(&consumer->lock);
   consumer->comms_ready = true;
@@ -947,10 +987,17 @@ cujoagent_process_webconfig_event(cujoagent_wifi_consumer_t *consumer,
                                   char const *s,
                                   __attribute__((unused)) size_t slen,
                                   cujoagent_consumer_event_subtype_t subtype) {
-  webconfig_subdoc_data_t data;
-  memset(&data, 0, sizeof(webconfig_subdoc_data_t));
+  webconfig_subdoc_data_t *data = NULL;
+  data = (webconfig_subdoc_data_t *) malloc(sizeof(webconfig_subdoc_data_t));
+  if (data == NULL)
+  {
+    CcspTraceError(("%s:%d Failed to allocate memory for webconfig subdoc data",
+                    __FUNCTION__, __LINE__));
+    return;
+  }
+  memset(data, 0, sizeof(webconfig_subdoc_data_t));
 
-  webconfig_subdoc_decoded_data_t *decoded_params = &data.u.decoded;
+  webconfig_subdoc_decoded_data_t *decoded_params = &data->u.decoded;
   wifi_hal_capability_t *hal_cap = &decoded_params->hal_cap;
   wifi_platform_property_t *wifi_prop = &hal_cap->wifi_prop;
 
@@ -958,9 +1005,13 @@ cujoagent_process_webconfig_event(cujoagent_wifi_consumer_t *consumer,
    * for a successful webconfig_decode(). */
   cujoagent_update_decoded_wifi_structs(consumer, decoded_params);
 
-  webconfig_error_t err = webconfig_decode(&consumer->webconfig, &data, s);
+  webconfig_error_t err = webconfig_decode(&consumer->webconfig, data, s);
   if (err) {
     CcspTraceError(("Webconfig decode failed with [%d]\n", err));
+    if (data != NULL) {
+      free(data);
+      data = NULL;
+    }
     return;
   }
 
@@ -980,9 +1031,22 @@ cujoagent_process_webconfig_event(cujoagent_wifi_consumer_t *consumer,
   size_t radio_update_event_size = sizeof radio_update_event;
   mac_addr_str_t mac_in_queue = {0};
 
-  webconfig_subdoc_type_t subdoc_type = data.type;
+  webconfig_subdoc_type_t subdoc_type = data->type;
   CcspTraceDebug(("Processing webconfig subdoc type [%d]\n", subdoc_type));
   switch (subtype) {
+  case consumer_event_webconfig_init:
+    /* A special case where we need to notify the main thread that decoding
+     * initial webconfig data is finished and consumer structures are updated,
+     * so the subscription to the RBUS can continue. */
+
+    /* De-allocate ACL maps, we do not consume ACL data in any way. */
+    cujoagent_free_decoded_macfilter_entries(decoded_params);
+
+    /* Update the consumer, so that the relevant data is updated for the
+     * next callbacks. */
+    cujoagent_update_consumer_wifi_structs(consumer, decoded_params);
+    cujoagent_write_event(consumer->efd_m, NOTIFY_WEBCONFIG_INIT_READY);
+    break; // consumer_event_webconfig_init
   case consumer_event_webconfig_set_data:
     switch (subdoc_type) {
     case webconfig_subdoc_type_associated_clients:
@@ -1261,6 +1325,10 @@ cujoagent_process_webconfig_event(cujoagent_wifi_consumer_t *consumer,
   default:
     break; // default
   }
+  if (data != NULL) {
+    free(data);
+    data = NULL;
+  }
 }
 
 static void cujoagent_process_station_update_event(
@@ -1534,11 +1602,12 @@ cujoagent_push_to_consumer_queue(cujoagent_wifi_consumer_t *consumer,
                                  cujoagent_consumer_event_subtype_t subtype) {
   cujoagent_wifi_consumer_event_t *data = NULL;
 
-  data = malloc(sizeof *data);
+  data = (cujoagent_wifi_consumer_event_t *)malloc(sizeof(cujoagent_wifi_consumer_event_t));
   if (data == NULL) {
     CcspTraceError(("Failed to allocate consumer queue data\n"));
     return -1;
   }
+  memset(data, 0, sizeof(cujoagent_wifi_consumer_event_t));
 
   data->event_type = type;
   data->event_subtype = subtype;
@@ -1546,8 +1615,13 @@ cujoagent_push_to_consumer_queue(cujoagent_wifi_consumer_t *consumer,
   data->msg = malloc(mlen + 1);
   if (data->msg == NULL) {
     CcspTraceError(("Failed to allocate consumer queue data message\n"));
+    if (data != NULL) {
+      free(data);
+      data = NULL;
+    }
     return -1;
   }
+  memset(data->msg, 0, mlen + 1);
 
   memcpy(data->msg, msg, mlen);
   data->mlen = mlen;
@@ -1563,6 +1637,14 @@ cujoagent_push_to_consumer_queue(cujoagent_wifi_consumer_t *consumer,
 
 static rbusError_t
 cujoagent_webconfig_init_get(cujoagent_wifi_consumer_t *consumer) {
+  struct epoll_event ev = {.events = EPOLLIN | EPOLLET,
+                           .data.fd = consumer->efd_m};
+  if (epoll_ctl(consumer->epfd_m, EPOLL_CTL_ADD, consumer->efd_m, &ev)) {
+    CcspTraceError(("Failed to add a webconfig init event fd to epoll "
+                    "interest list\n"));
+    return RBUS_ERROR_BUS_ERROR;
+  }
+
   char *s = NULL;
   char const *name = WIFI_WEBCONFIG_INIT_DATA;
 
@@ -1574,10 +1656,33 @@ cujoagent_webconfig_init_get(cujoagent_wifi_consumer_t *consumer) {
 
   cujoagent_push_to_consumer_queue(consumer, s, strlen(s),
                                    consumer_event_type_webconfig,
-                                   consumer_event_webconfig_set_data);
+                                   consumer_event_webconfig_init);
 
-  /* rbus_getStr() return is strdup()'ed internally, free it */
+  /* rbus_getStr() return is strdup()'ed, free it */
   free(s);
+
+  /* Wait until the WIFI_WEBCONFIG_INIT_DATA is processed in the consumer queue
+   * thread (or time out). Otherwise, the subscribing code won't get any vap
+   * indexes for subscription to the appropriate connect/disconnect events
+   * only. */
+  if (cujoagent_wait_for_event(consumer->epfd_m, NOTIFY_WEBCONFIG_INIT_READY,
+                               EPOLL_TIMEOUT_MS) <= 0) {
+    CcspTraceError(("Processing webconfig init failed or timed out\n"));
+    return RBUS_ERROR_BUS_ERROR;
+  }
+
+  if (epoll_ctl(consumer->epfd_m, EPOLL_CTL_DEL, consumer->efd_m, NULL)) {
+    CcspTraceError(("Failed to remove a webconfig init event fd from epoll "
+                    "interest list\n"));
+    return RBUS_ERROR_BUS_ERROR;
+  }
+
+  close(consumer->efd_m);
+  consumer->efd_m = -1;
+
+  close(consumer->epfd_m);
+  consumer->epfd_m = -1;
+
   return RBUS_ERROR_SUCCESS;
 }
 
@@ -1596,7 +1701,7 @@ cujoagent_assoc_list_init_get(cujoagent_wifi_consumer_t *consumer) {
                                    consumer_event_type_webconfig,
                                    consumer_event_webconfig_set_data);
 
-  /* rbus_getStr() return is strdup()'ed internally, free it */
+  /* rbus_getStr() return is strdup()'ed, free it */
   free(s);
   return RBUS_ERROR_SUCCESS;
 }
@@ -1748,6 +1853,10 @@ static void cujoagent_new_station_event_context(
     break;
   }
 
+  if (fmt == NULL) {
+    return;
+  }
+
   unsigned int event_vap_idx;
   if (sscanf(subscription->eventName, fmt, &event_vap_idx) != 1) {
     return;
@@ -1839,6 +1948,29 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
   };
   size_t filler_subs_count = sizeof(filler_subs) / sizeof(*filler_subs);
 
+  wifi_platform_property_t *wifi_prop = &consumer->hal_cap.wifi_prop;
+  if (!wifi_prop) {
+    CcspTraceError(("Wifi property is invalid\n"));
+    return RBUS_ERROR_BUS_ERROR;
+  }
+
+  unsigned int vap_subs_count = 0;
+  unsigned int *vap_subs_indexes = NULL;
+  for (unsigned int i = 0; i < wifi_prop->numRadios * MAX_NUM_VAP_PER_RADIO; i++) {
+    if (strcmp(wifi_prop->interface_map[i].bridge_name, PRIVATE_BRIDGE) == 0) {
+      vap_subs_count++;
+      unsigned int *tmp = reallocarray(vap_subs_indexes, vap_subs_count,
+                                       sizeof *vap_subs_indexes);
+      if (tmp == NULL) {
+        CcspTraceError(("Failed to reallocate vaps indexes\n"));
+        free(vap_subs_indexes);
+        return RBUS_ERROR_BUS_ERROR;
+      }
+      vap_subs_indexes = tmp;
+      vap_subs_indexes[vap_subs_count - 1] = wifi_prop->interface_map[i].index;
+    }
+  }
+
   consumer->subscriptions_count = 0;
   for (int i = 0; i < (int)filler_subs_count; i++) {
     switch (i) {
@@ -1849,7 +1981,7 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
       break;
     case 3: // WIFI_ACCESSPOINT_DEVICE_CONNECTED
     case 4: // WIFI_ACCESSPOINT_DEVICE_DISCONNECTED
-      consumer->subscriptions_count += consumer->max_vaps_count;
+      consumer->subscriptions_count += vap_subs_count;
     default:
       break;
     }
@@ -1867,7 +1999,6 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
   char buf[RBUS_MAX_NAME_LENGTH] = {0};
   char const *filler_name = NULL;
   for (int i = 0; i < (int)filler_subs_count; i++) {
-    /* Shouldn't happen, but hey... */
     if (subs_idx >= consumer->subscriptions_count) {
       CcspTraceError(
           ("Subscription index [%u] is greater than subscriptions count [%u]\n",
@@ -1886,8 +2017,9 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
       break;
     case 3: // WIFI_ACCESSPOINT_DEVICE_CONNECTED
     case 4: // WIFI_ACCESSPOINT_DEVICE_DISCONNECTED
-      for (int j = 1; j <= (int)consumer->max_vaps_count; j++) {
-        count = snprintf(buf, RBUS_MAX_NAME_LENGTH, filler_name, j);
+      for (unsigned int j = 0; j < vap_subs_count; j++) {
+        count = snprintf(buf, RBUS_MAX_NAME_LENGTH, filler_name,
+                         vap_subs_indexes[j] + 1);
         if (count < 0 || count >= RBUS_MAX_NAME_LENGTH) {
           CcspTraceError(("Name [%s] doesn't fit into buffer\n", filler_name));
           return RBUS_ERROR_BUS_ERROR;
@@ -1901,6 +2033,8 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
       break;
     }
   }
+
+  free(vap_subs_indexes);
 
   rbusError_t err = rbusEvent_SubscribeEx(consumer->rbus_handle,
                                           consumer->subscriptions,
@@ -1937,23 +2071,15 @@ int cujoagent_rbus_initialize(cujoagent_wifi_consumer_t *consumer) {
     return -1;
   }
 
-  if (rbus_getUint(consumer->rbus_handle, WIFI_RADIO_NUMBER_OF_ENTRIES,
-                   &consumer->radios_count) != RBUS_ERROR_SUCCESS) {
-    CcspTraceError(("Failed to get current radio count\n"));
-    return -1;
-  }
-
-  if (rbus_getUint(consumer->rbus_handle, WIFI_SSID_NUMBER_OF_ENTRIES,
-                   &consumer->max_vaps_count) != RBUS_ERROR_SUCCESS) {
-    CcspTraceError(("Failed to get max vaps count\n"));
-    return -1;
-  }
-
-  /* Query full assoc list only after subscribing to WIFI_WEBCONFIG_GET_ASSOC.
-   * This ensures no stations are missed in the assoc list maintained in the
-   * consumer. Of course, at the small price of potentially missing some
-   * connects/disconnects happening right after subscribing, but before we sync
-   * the full assoc list. */
+  /* Order matters here:
+   *  Get the WIFI_WEBCONFIG_INIT_DATA first, so that the appropriate wifi data
+   *  is present in the consumer before any subscriptions happen.
+   *
+   *  Query full assoc list after subscribing to WIFI_WEBCONFIG_GET_ASSOC.
+   *  This ensures no stations are missed in the assoc list maintained in the
+   *  consumer. Of course, at the small price of potentially missing some
+   *  connects/disconnects happening right after subscribing, but before we
+   *  sync the full assoc list. */
   if (!(!cujoagent_webconfig_init_get(consumer) &&
         !cujoagent_rbus_subscribe(consumer) &&
         !cujoagent_assoc_list_init_get(consumer))) {

@@ -29,8 +29,7 @@
 #define CCSP_CUJOAGENT_SOCK_PATH        "/var/run/cujo/wifi.sock"
 #endif
 
-#define WIFI_RADIO_NUMBER_OF_ENTRIES    "Device.WiFi.RadioNumberOfEntries"
-#define WIFI_SSID_NUMBER_OF_ENTRIES     "Device.WiFi.SSIDNumberOfEntries"
+#define PRIVATE_BRIDGE                  "brlan0"
 
 #define WIFI_ACCESSPOINT_DEVICE_CONNECTED                                      \
   "Device.WiFi.AccessPoint.%d.X_RDK_deviceConnected"
@@ -71,6 +70,7 @@
 
 typedef enum {
   NOTIFY_NONE,
+  NOTIFY_WEBCONFIG_INIT_READY,
   NOTIFY_RADIO_DATA_READY,
   NOTIFY_RADIO_DATA_SENT,
   NOTIFY_STATION_DATA_READY,
@@ -88,6 +88,7 @@ typedef enum {
 } cujoagent_consumer_event_type_t;
 
 typedef enum {
+  consumer_event_webconfig_init,
   consumer_event_webconfig_set_data,
   consumer_event_webconfig_get_data,
   consumer_event_sta_connect,
@@ -133,10 +134,13 @@ typedef struct {
   rbusHandle_t rbus_handle;
   rbusEventSubscription_t *subscriptions;
   unsigned int subscriptions_count;
-  unsigned int max_vaps_count;
-  unsigned int radios_count;
 
   int sock_fd;
+
+  /* Epoll and event fd's for the consumer queue to notify the main thread
+   * that the initial webconfig processing is done */
+  int epfd_m;
+  int efd_m;
 
   /* Epoll and event fd's for: 1) the main consumer queue notifying the comms
    * socket loop that the tlv data is ready 2) waiting for the notification from
