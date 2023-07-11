@@ -33,7 +33,10 @@
 #define MAX_RABID_DNSCACHE_SIZE 32768
 
 extern COSA_DATAMODEL_AGENT* g_pAdvSecAgent;
+
+#ifdef WIFI_DATA_COLLECTION
 static char *g_AdvWifiDataCollection = "Adv_WifiDataCollectionRFCEnable";
+#endif
 
 static int urlStartsWith(const char *haystack, const char *needle)
 {
@@ -3105,6 +3108,133 @@ AdvanceSecurityUserSpace_RFC_SetParamBoolValue
 
  APIs for Object:
 
+    X_RDKCENTRAL-COM_RFC.Feature.Levl.
+
+    *  Levl_RFC_GetParamBoolValue
+    *  Levl_RFC_SetParamBoolValue
+
+***********************************************************************/
+/**********************************************************************
+
+    caller:     owner of this object
+
+    prototype:
+
+        BOOL
+        Levl_RFC_GetParamBoolValue
+            (
+                ANSC_HANDLE                 hInsContext,
+                char*                       ParamName,
+                BOOL*                       pBool
+            );
+
+    description:
+
+        This function is called to retrieve Boolean parameter value;
+
+    argument:   ANSC_HANDLE                 hInsContext,
+                The instance handle;
+
+                char*                       ParamName,
+                The parameter name;
+
+                BOOL*                       pBool
+                The buffer of returned boolean value;
+
+    return:     TRUE if succeeded.
+
+**********************************************************************/
+BOOL
+Levl_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    )
+{
+    UNREFERENCED_PARAMETER(hInsContext);
+    /* check the parameter name and return the corresponding value */
+#ifdef WIFI_DATA_COLLECTION
+    if( AnscEqualString(ParamName, "Enable", TRUE))
+    {
+        *pBool = g_pAdvSecAgent->pLevl_RFC->bEnable;
+        return TRUE;
+    }
+#else
+    UNREFERENCED_PARAMETER(pBool);
+#endif
+    CcspTraceWarning(("Unsupported parameter '%s'\n", ParamName));
+    return FALSE;
+}
+/**********************************************************************
+
+    caller:     owner of this object
+
+    prototype:
+
+        BOOL
+        Levl_RFC_SetParamBoolValue
+            (
+                ANSC_HANDLE                 hInsContext,
+                char*                       ParamName,
+                BOOL                        bValue
+            );
+
+    description:
+
+        This function is called to set BOOL parameter value;
+
+    argument:   ANSC_HANDLE                 hInsContext,
+                The instance handle;
+
+                char*                       ParamName,
+                The parameter name;
+
+                BOOL                        bValue
+                The updated BOOL value;
+
+    return:     TRUE if succeeded.
+
+**********************************************************************/
+BOOL
+Levl_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    )
+{
+    UNREFERENCED_PARAMETER(hInsContext);
+    /* check the parameter name and return the corresponding value */
+#ifdef WIFI_DATA_COLLECTION
+    ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
+
+    if(AnscEqualString(ParamName, "Enable", TRUE))
+    {
+        if(bValue == g_pAdvSecAgent->pLevl_RFC->bEnable)
+                return TRUE;
+        if(bValue)
+                returnStatus = CosaLevlInit(g_pAdvSecAgent->pLevl_RFC);
+        else
+                returnStatus = CosaLevlDeInit(g_pAdvSecAgent->pLevl_RFC);
+
+        if (returnStatus != ANSC_STATUS_SUCCESS)
+        {
+            CcspTraceInfo(("%s EXIT Error\n", __FUNCTION__));
+            return FALSE;
+        }
+        return TRUE;
+    }
+#else
+    UNREFERENCED_PARAMETER(bValue);
+#endif
+    CcspTraceWarning(("Unsupported parameter '%s'\n", ParamName));
+    return FALSE;
+}
+/***********************************************************************
+
+ APIs for Object:
+
     X_RDKCENTRAL-COM_RFC.Feature.AdvanceSecurityCujoTracer.
 
     *  AdvanceSecurityCujoTracer_RFC_GetParamBoolValue
@@ -3398,12 +3528,15 @@ WifiDataCollection_RFC_GetParamBoolValue
 {
     UNREFERENCED_PARAMETER(hInsContext);
     /* check the parameter name and return the corresponding value */
-
+#ifdef WIFI_DATA_COLLECTION
     if(AnscEqualString(ParamName, "Enable", TRUE))
     {
         *pBool = g_pAdvSecAgent->pAdvWifiDataCollection_RFC->bEnable;
         return TRUE;
     }
+#else
+    UNREFERENCED_PARAMETER(pBool);
+#endif
     CcspTraceWarning(("Unsupported parameter '%s'\n", ParamName));
 
     return FALSE;
@@ -3449,7 +3582,7 @@ WifiDataCollection_RFC_SetParamBoolValue
 {
     UNREFERENCED_PARAMETER(hInsContext);
     /* check the parameter name and return the corresponding value */
-
+#ifdef WIFI_DATA_COLLECTION
     ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
     ULONG SysCfg_ASWIFIDCL_RFC = 0;
     if(AnscEqualString(ParamName, "Enable", TRUE))
@@ -3475,7 +3608,9 @@ WifiDataCollection_RFC_SetParamBoolValue
         }
         return TRUE;
     }
-
+#else
+    UNREFERENCED_PARAMETER(bValue);
+#endif
     CcspTraceWarning(("Unsupported parameter '%s'\n", ParamName));
     return FALSE;
 }

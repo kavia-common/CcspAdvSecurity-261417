@@ -129,6 +129,12 @@ check_status()
     else
         print_telemetry_log ${ADV_WIFIDATACOLLECTION_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
     fi
+
+    if [ -e ${ADVSEC_LEVL_ENABLED_PATH} ]; then
+        print_telemetry_log ${ADV_LEVL_RFC_ENABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    else
+        print_telemetry_log ${ADV_LEVL_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    fi
 }
 
 print_telemetry_log()

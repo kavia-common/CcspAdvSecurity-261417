@@ -133,6 +133,12 @@ then
             disable_wifidatacollection
     fi
 
+    if [ "$ADVSEC_LEVL_RFC_ENABLED" = "1" ]; then
+            enable_levl
+    else
+            disable_levl
+    fi
+
     do_firewall_restart "wait"
 
     if [ -f $ADVSEC_RAPTR_ENABLED_PATH ]; then
@@ -445,8 +451,10 @@ enable_userspace()
    touch $ADVSEC_USERSPACE_ENABLED_PATH
    echo_t ${ADV_USERSPACE_RFC_ENABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
 
-   if [ "$1" = "RR" ] || [ "$2" = "FR" ]; then
+   if [ "$1" = "RR" ]; then
        advsec_restart_agent "AgentUserSpace_RFC_Enabled"
+   fi
+   if [ "$2" = "FR" ]; then
        do_firewall_restart
    fi
 }
@@ -456,10 +464,12 @@ disable_userspace()
    rm -f $ADVSEC_USERSPACE_ENABLED_PATH
    echo_t ${ADV_USERSPACE_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
 
-    if [ "$1" = "RR" ] || [ "$2" = "FR" ]; then
+    if [ "$1" = "RR" ]; then
        advsec_restart_agent "AgentUserSpace_RFC_Disabled"
+    fi
+    if [ "$2" = "FR" ]; then
        do_firewall_restart
-   fi
+    fi
 }
 
 enable_cujotracer()
@@ -522,6 +532,32 @@ disable_wifidatacollection()
     if [ "$1" = "RR" ]; then
        advsec_restart_agent "AgentWifiDataCollection_RFC_Disabled"
    fi
+}
+
+enable_levl()
+{
+    if [ -f $ADVSEC_WIFIDCL_INIT_PATH ]; then
+        touch $ADVSEC_LEVL_ENABLED_PATH
+        echo_t ${ADV_LEVL_RFC_ENABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+        if [ "$1" = "RR" ]; then
+            advsec_restart_agent "Levl_RFC_Enabled"
+        fi
+        if [ "$2" = "FR" ]; then
+            enable_userspace
+            do_firewall_restart
+        fi
+    fi
+}
+
+disable_levl()
+{
+    rm -rf $ADVSEC_LEVL_ENABLED_PATH
+    echo_t ${ADV_LEVL_RFC_DISABLE_LOG} >> ${ADVSEC_AGENT_LOG_PATH}
+
+    if [ "$1" = "RR" ]; then
+        advsec_restart_agent "Levl_RFC_Disabled"
+    fi
 }
 
 enable_raptr()
@@ -718,6 +754,21 @@ fi
 
 if [ "$1" = "-disableWifiDCL" ]; then
     disable_wifidatacollection "RR"
+fi
+
+if [ "$1" = "-enableLEVL" ]; then
+    enable_wifidatacollection
+    enable_levl "RR"
+fi
+
+if [ "$1" = "-enableLEVLwithUS" ]; then
+    enable_userspace
+    enable_wifidatacollection
+    enable_levl "RR" "FR"
+fi
+
+if [ "$1" = "-disableLEVL" ]; then
+    disable_levl
 fi
 
 if [ "$1" = "-enableCT" ]; then

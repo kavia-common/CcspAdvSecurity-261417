@@ -94,6 +94,12 @@ _COSA_DATAMODEL_ADVSECWIFIDATACOLLECTION_RFC {
 }
 COSA_DATAMODEL_ADVSECWIFIDATACOLLECTION_RFC,  *PCOSA_DATAMODEL_ADVSECWIFIDATACOLLECTION_RFC;
 
+typedef struct
+_COSA_DATAMODEL_LEVL_RFC {
+    BOOL            bEnable;
+}
+COSA_DATAMODEL_LEVL_RFC,  *PCOSA_DATAMODEL_LEVL_RFC;
+
 typedef  struct
 _COSA_DATAMODEL_ADVSECCUJOTRACER_RFC {
     BOOL            bEnable;
@@ -158,6 +164,7 @@ _COSA_DATAMODEL_AGENT
     PCOSA_DATAMODEL_ADVSECOTM_RFC pAdvSecOTM_RFC;
     PCOSA_DATAMODEL_ADVSECUSERSPACE_RFC pAdvSecUserSpace_RFC;
     PCOSA_DATAMODEL_ADVSECWIFIDATACOLLECTION_RFC pAdvWifiDataCollection_RFC;
+    PCOSA_DATAMODEL_LEVL_RFC pLevl_RFC;
     PCOSA_DATAMODEL_ADVSECCUJOTRACER_RFC pAdvSecCujoTracer_RFC;
     PCOSA_DATAMODEL_ADVSECCUJOTELEMETRY_RFC pAdvSecCujoTelemetry_RFC;
     PCOSA_DATAMODEL_RAPTR_RFC pRaptr_RFC;
@@ -173,6 +180,7 @@ COSA_DATAMODEL_AGENT,  *PCOSA_DATAMODEL_AGENT;
 ANSC_STATUS Wifi_GetParameterValue(const char *pParamName, char *pReturnVal);
 BOOL WifiMgmtFrame_GetActive_Status(void);
 BOOL WifiLevl_GetActive_Status(void);
+int wifidcl_init_precheck(void);
 
 ANSC_HANDLE
 CosaSecurityCreate
@@ -398,6 +406,18 @@ CosaAdvSecUserSpaceInit
 
 ANSC_STATUS
 CosaAdvSecUserSpaceDeInit
+    (
+        ANSC_HANDLE hThisObject
+    );
+
+ANSC_STATUS
+CosaLevlInit
+    (
+        ANSC_HANDLE hThisObject
+    );
+
+ANSC_STATUS
+CosaLevlDeInit
     (
         ANSC_HANDLE hThisObject
     );
