@@ -46,6 +46,7 @@ export LUABASE64_MODULE_PATH="/lib/modules/$(uname -r)/luabase64.ko"
 export LUAJSON_MODULE_PATH="/lib/modules/$(uname -r)/luajson.ko"
 export LUNATIK_MODULE_PATH="/lib/modules/$(uname -r)/lunatik.ko"
 export LUAPUMA_MODULE_PATH="/lib/modules/$(uname -r)/luapuma.ko"
+export PUMASTATS_MODULE_PATH="/lib/modules/$(uname -r)/pumastats.ko"
 export LUAKCRYPTO_MODULE_PATH="/lib/modules/$(uname -r)/luakcrypto.ko"
 export NF_NETLINK_QUEUE_MODULE_PATH="/lib/modules/$(uname -r)/kernel/net/netfilter/nfnetlink_queue.ko"
 export NF_NETLINK_QUEUE_PROC_PATH="/proc/self/net/netfilter/nfnetlink_queue"
@@ -341,6 +342,7 @@ advsec_module_load()
 	advsec_kernel_module_load $LUACONNTRACK_MODULE_PATH
 	advsec_kernel_module_load $NFLUA_MODULE_PATH
 	advsec_kernel_module_load $LUAPUMA_MODULE_PATH
+	advsec_kernel_module_load $PUMASTATS_MODULE_PATH        
 
 	if [ "$MODEL_NUM" = "TG1682G" ] && [ "$sysfs_mount" = "1" ]; then
 		umount /sys
@@ -361,6 +363,7 @@ advsec_module_unload()
         fi
 
         advsec_kernel_module_unload $NFLUA_MODULE_PATH
+        advsec_kernel_module_unload $PUMASTATS_MODULE_PATH
         advsec_kernel_module_unload $LUAPUMA_MODULE_PATH
         advsec_kernel_module_unload $LUACONNTRACK_MODULE_PATH
         advsec_kernel_module_unload $LUAJSON_MODULE_PATH
