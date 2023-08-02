@@ -161,5 +161,5 @@ int cujoagent_consumer_initialize(cujoagent_wifi_consumer_t *consumer);
 int cujoagent_rbus_initialize(cujoagent_wifi_consumer_t *consumer);
 
 int cujoagent_wifidatacollection_init(cujoagent_wifi_consumer_t *consumer);
-int cujoagent_wifidatacollection_deinit(cujoagent_wifi_consumer_t *consumer);
+int cujoagent_wifidatacollection_deinit(cujoagent_wifi_consumer_t *consumer, bool do_rbus_event_unsubscribe);
 #endif

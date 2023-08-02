@@ -1907,9 +1907,6 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
                                           consumer->subscriptions_count, 0);
   if (err) {
     CcspTraceError(("Unable to subscribe to event(s): [%d]\n", err));
-    rbusEvent_UnsubscribeEx(consumer->rbus_handle,
-                            consumer->subscriptions,
-                            consumer->subscriptions_count);
   }
 
   return err;
@@ -1923,9 +1920,7 @@ int cujoagent_consumer_initialize(cujoagent_wifi_consumer_t *consumer) {
   if (!(!cujoagent_consumer_init(consumer) &&
         !cujoagent_spawn_consumer_loop(consumer) &&
         !cujoagent_spawn_socket_loop(consumer))) {
-    cujoagent_free_all_associated_devices_maps(
-        consumer->radios, consumer->hal_cap.wifi_prop.numRadios);
-    cujoagent_consumer_deinit(consumer);
+    cujoagent_wifidatacollection_deinit(consumer, FALSE);
     return -1;
   }
 
@@ -1962,9 +1957,7 @@ int cujoagent_rbus_initialize(cujoagent_wifi_consumer_t *consumer) {
   if (!(!cujoagent_webconfig_init_get(consumer) &&
         !cujoagent_rbus_subscribe(consumer) &&
         !cujoagent_assoc_list_init_get(consumer))) {
-    cujoagent_free_all_associated_devices_maps(
-        consumer->radios, consumer->hal_cap.wifi_prop.numRadios);
-    cujoagent_consumer_deinit(consumer);
+    cujoagent_wifidatacollection_deinit(consumer, FALSE);
     return -1;
   }
 
@@ -1991,14 +1984,16 @@ int cujoagent_wifidatacollection_init(cujoagent_wifi_consumer_t *consumer) {
   return 0;
 }
 
-int cujoagent_wifidatacollection_deinit(cujoagent_wifi_consumer_t *consumer) {
+int cujoagent_wifidatacollection_deinit(cujoagent_wifi_consumer_t *consumer, bool do_rbus_event_unsubscribe) {
   if (!consumer) {
     return -1;
   }
 
-  rbusEvent_UnsubscribeEx(consumer->rbus_handle,
-                          consumer->subscriptions,
-                          consumer->subscriptions_count);
+  if (do_rbus_event_unsubscribe) {
+    rbusEvent_UnsubscribeEx(consumer->rbus_handle,
+                            consumer->subscriptions,
+                            consumer->subscriptions_count);
+  }
 
   /* We _definitely_ would like to _avoid_ canceling or exiting the thread and
    * then dealing with clean-ups. Therefore, set the relevant predicate(s) and

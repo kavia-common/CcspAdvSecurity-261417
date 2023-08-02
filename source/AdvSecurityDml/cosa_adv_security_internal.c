@@ -1323,7 +1323,7 @@ ANSC_STATUS CosaAdvWifiDataConsumerDeInit(void)
 {
     ANSC_STATUS returnStatus = ANSC_STATUS_SUCCESS;
 
-    returnStatus = cujoagent_wifidatacollection_deinit(g_cujoagent_dcl);
+    returnStatus = cujoagent_wifidatacollection_deinit(g_cujoagent_dcl, TRUE);
     if (ANSC_STATUS_SUCCESS != returnStatus)
     {
          CcspTraceError(("%s: failed to deinitialize wifi data collection\n", __FUNCTION__));
