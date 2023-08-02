@@ -427,7 +427,7 @@ static void wifiEventReceiveHandler(
 int wifidcl_init_precheck()
 {
     char *s = NULL;
-    char const *name = WIFI_WEBCONFIG_INIT_DATA;
+    char const *name = WIFI_WEBCONFIG_INIT_DATA_NAMESPACE;
     int returnStatus = ANSC_STATUS_FAILURE;
     int i = 0, retry_count = 0, retry_delay = 0;
     struct sysinfo info = {0};

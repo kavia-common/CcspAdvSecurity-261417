@@ -1646,7 +1646,7 @@ cujoagent_webconfig_init_get(cujoagent_wifi_consumer_t *consumer) {
   }
 
   char *s = NULL;
-  char const *name = WIFI_WEBCONFIG_INIT_DATA;
+  char const *name = WIFI_WEBCONFIG_INIT_DATA_NAMESPACE;
 
   rbusError_t err = rbus_getStr(consumer->rbus_handle, name, &s);
   if (err) {
@@ -1661,10 +1661,10 @@ cujoagent_webconfig_init_get(cujoagent_wifi_consumer_t *consumer) {
   /* rbus_getStr() return is strdup()'ed, free it */
   free(s);
 
-  /* Wait until the WIFI_WEBCONFIG_INIT_DATA is processed in the consumer queue
-   * thread (or time out). Otherwise, the subscribing code won't get any vap
-   * indexes for subscription to the appropriate connect/disconnect events
-   * only. */
+  /* Wait until the WIFI_WEBCONFIG_INIT_DATA_NAMESPACE is processed in the
+   * consumer queue thread (or time out). Otherwise, the subscribing code won't
+   * get any vap indexes for subscription to the appropriate connect/disconnect
+   * events only. */
   if (cujoagent_wait_for_event(consumer->epfd_m, NOTIFY_WEBCONFIG_INIT_READY,
                                EPOLL_TIMEOUT_MS) <= 0) {
     CcspTraceError(("Processing webconfig init failed or timed out\n"));
@@ -2072,8 +2072,8 @@ int cujoagent_rbus_initialize(cujoagent_wifi_consumer_t *consumer) {
   }
 
   /* Order matters here:
-   *  Get the WIFI_WEBCONFIG_INIT_DATA first, so that the appropriate wifi data
-   *  is present in the consumer before any subscriptions happen.
+   *  Get the WIFI_WEBCONFIG_INIT_DATA_NAMESPACE first, so that the appropriate
+   *  wifi data is present in the consumer before any subscriptions happen.
    *
    *  Query full assoc list after subscribing to WIFI_WEBCONFIG_GET_ASSOC.
    *  This ensures no stations are missed in the assoc list maintained in the

@@ -30,6 +30,11 @@
 #endif
 
 #define PRIVATE_BRIDGE                  "brlan0"
+#ifdef INTEL_PUMA7
+#define WIFI_WEBCONFIG_INIT_DATA_NAMESPACE WIFI_WEBCONFIG_INIT_DML_DATA
+#else
+#define WIFI_WEBCONFIG_INIT_DATA_NAMESPACE WIFI_WEBCONFIG_INIT_DATA
+#endif
 
 #define WIFI_ACCESSPOINT_DEVICE_CONNECTED                                      \
   "Device.WiFi.AccessPoint.%d.X_RDK_deviceConnected"
