@@ -427,6 +427,54 @@
               </parameters>
             </object>
             <object>
+              <name>AdvSecAgent</name>
+              <objectType>object</objectType>
+              <functions>
+                <func_GetParamBoolValue>AdvSecAgent_RFC_GetParamBoolValue</func_GetParamBoolValue>
+                <func_SetParamBoolValue>AdvSecAgent_RFC_SetParamBoolValue</func_SetParamBoolValue>
+              </functions>
+              <parameters>
+                <parameter>
+                  <name>Enable</name>
+                  <type>boolean</type>
+                  <syntax>bool</syntax>
+                  <writable>true</writable>
+                </parameter>
+              </parameters>
+            </object>
+            <object>
+              <name>AdvSecSafeBrowsing</name>
+              <objectType>object</objectType>
+              <functions>
+                <func_GetParamBoolValue>AdvSecSafeBrowsing_RFC_GetParamBoolValue</func_GetParamBoolValue>
+                <func_SetParamBoolValue>AdvSecSafeBrowsing_RFC_SetParamBoolValue</func_SetParamBoolValue>
+              </functions>
+              <parameters>
+                <parameter>
+                  <name>Enable</name>
+                  <type>boolean</type>
+                  <syntax>bool</syntax>
+                  <writable>true</writable>
+                </parameter>
+              </parameters>
+            </object>
+            <object>
+              <name>AdvSecCujoTelemetryWiFiFP</name>
+              <objectType>object</objectType>
+              <functions>
+                <func_GetParamBoolValue>AdvSecCujoTelemetryWiFiFP_RFC_GetParamBoolValue</func_GetParamBoolValue>
+                <func_SetParamBoolValue>AdvSecCujoTelemetryWiFiFP_RFC_SetParamBoolValue</func_SetParamBoolValue>
+              </functions>
+              <parameters>
+                <parameter>
+                  <name>Enable</name>
+                  <type>boolean</type>
+                  <syntax>bool</syntax>
+                  <writable>true</writable>
+                </parameter>
+              </parameters>
+            </object>
+            <object>
               <name>AdvSecAgentRaptr</name>
               <objectType>object</objectType>
                 <functions>

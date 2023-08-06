@@ -42,6 +42,13 @@ namespace{
   const char* RFC_OTM_cmd = "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvancedSecurityOTM.Enable |  grep -i value | awk '{print $5}'";
   const char* RFC_ICMPv6_cmd = "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.DeviceFingerPrintICMPv6.Enable |  grep -i value | awk '{print $5}'";
   const char* RFC_raptr_cmd = "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgentRaptr.Enable |  grep -i value | awk '{print $5}'";
+  const char* AdvSecAgentStatus_commands[] = {"dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgent.Enable | grep -i value | awk '{print $5}'", "cujo-agent-status breakers | grep -o '\"startup\":[^,}]*' | awk '{print $2}'"};
+  const char* AgentSetToTrue_commands[] = {"dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgent.Enable bool true", "cujo-agent-status running;echo $?", "cujo-agent-status breakers | grep -o '\"startup\":[^,}]*' | awk '{print $2}'", "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgent.Enable"};
+  const char* SafeBrowsingSetToTrue_commands[] = {"dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecSafeBrowsing.Enable bool true", "cujo-agent-status running;echo $?", "cujo-agent-status breakers | grep -o '\"safebro\":[^,}]*' | awk '{print $2}'", "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecSafeBrowsing.Enable", "iptables-save | grep -i SAFEBRO"};
+  const char* CujoTelemetryWiFiFPSetToTrue_commands[] = {"dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecCujoTelemetryWiFiFP.Enable bool true", "cujo-agent-status running;echo $?", "cujo-agent-status breakers | grep -o '\"telemetry_wifi_fp_upload\":[^,}]*' | awk '{print $2}'", "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecCujoTelemetryWiFiFP.Enable"};
+  const char* CujoTelemetryWiFiFPSetToFalse_commands[] = {"dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecCujoTelemetryWiFiFP.Enable bool false", "cujo-agent-status running;echo $?", "cujo-agent-status breakers | grep -o '\"telemetry_wifi_fp_upload\":[^,}]*' | awk '{print $2}'", "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecCujoTelemetryWiFiFP.Enable"};
+  const char* SafeBrowsingSetToFalse_commands[] = {"dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecSafeBrowsing.Enable bool false", "cujo-agent-status running;echo $?", "cujo-agent-status breakers | grep -o '\"safebro\":[^,}]*' | awk '{print $2}'", "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecSafeBrowsing.Enable", "iptables-save | grep -i SAFEBRO | wc -l"};
+  const char* AgentSetToFalse_commands[] = {"dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgent.Enable bool false", "cujo-agent-status running;echo $?", "dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgent.Enable"};
 }
 
 TEST(CcspAdvSecuritySanityFixture, CujoCloudConnectivityTestCase)
@@ -112,4 +119,39 @@ TEST(CcspAdvSecuritySanityFixture, AdvsecFingerPrintICMPv6RFCTestCase)
 TEST(CcspAdvSecuritySanityFixture, AdvsecRaptrRFCTestCase)
 {
     EXPECT_EQ(0 , CcspAdvsecFeatureTr181(RFC_raptr_cmd));
+}
+
+TEST(CcspAdvSecuritySanityFixture, CcspAdvSecAgent_SetToTrueTestCase)
+{
+    EXPECT_EQ(0 , CcspAdvSecAgent_SetToTrue(AgentSetToTrue_commands));
+}
+
+TEST(CcspAdvSecuritySanityFixture, AdvSecSafeBrowsing_SetToTrueTestCase)
+{
+    EXPECT_EQ(0 , AdvSecSafeBrowsing_SetToTrue(SafeBrowsingSetToTrue_commands));
+}
+
+TEST(CcspAdvSecuritySanityFixture, AdvSecCujoTelemetryWiFiFP_SetToTrueTestCase)
+{
+    EXPECT_EQ(0 , AdvSecCujoTelemetryWiFiFP_SetToTrue(CujoTelemetryWiFiFPSetToTrue_commands));
+}
+
+TEST(CcspAdvSecuritySanityFixture, CcspAdvSecAgentStatusTestCase)
+{
+    EXPECT_EQ(0 , CcspAdvSecAgentStatus(AdvSecAgentStatus_commands, 2));
+}
+
+TEST(CcspAdvSecuritySanityFixture, AdvSecCujoTelemetryWiFiFP_SetToFalseTestCase)
+{
+    EXPECT_EQ(0 , AdvSecCujoTelemetryWiFiFP_SetToFalse(CujoTelemetryWiFiFPSetToFalse_commands));
+}
+
+TEST(CcspAdvSecuritySanityFixture, AdvSecSafeBrowsing_SetToFalseTestCase)
+{
+    EXPECT_EQ(0 , AdvSecSafeBrowsing_SetToFalse(SafeBrowsingSetToFalse_commands));
+}
+
+TEST(CcspAdvSecuritySanityFixture, CcspAdvSecAgent_SetToFalseTestCase)
+{
+    EXPECT_EQ(0 , CcspAdvSecAgent_SetToFalse(AgentSetToFalse_commands));
 }

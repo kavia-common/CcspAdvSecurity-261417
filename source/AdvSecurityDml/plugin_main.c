@@ -106,6 +106,15 @@ COSA_Init
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "WifiDataCollection_RFC_GetParamBoolValue", WifiDataCollection_RFC_GetParamBoolValue);
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "WifiDataCollection_RFC_SetParamBoolValue", WifiDataCollection_RFC_SetParamBoolValue);
 
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvSecAgent_RFC_GetParamBoolValue", AdvSecAgent_RFC_GetParamBoolValue);
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvSecAgent_RFC_SetParamBoolValue", AdvSecAgent_RFC_SetParamBoolValue);
+
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvSecSafeBrowsing_RFC_GetParamBoolValue", AdvSecSafeBrowsing_RFC_GetParamBoolValue);
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvSecSafeBrowsing_RFC_SetParamBoolValue", AdvSecSafeBrowsing_RFC_SetParamBoolValue);
+
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvSecCujoTelemetryWiFiFP_RFC_GetParamBoolValue", AdvSecCujoTelemetryWiFiFP_RFC_GetParamBoolValue);
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvSecCujoTelemetryWiFiFP_RFC_SetParamBoolValue", AdvSecCujoTelemetryWiFiFP_RFC_SetParamBoolValue);
+
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvanceSecurityCujoTracer_RFC_GetParamBoolValue", AdvanceSecurityCujoTracer_RFC_GetParamBoolValue);
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "AdvanceSecurityCujoTracer_RFC_SetParamBoolValue", AdvanceSecurityCujoTracer_RFC_SetParamBoolValue);
 

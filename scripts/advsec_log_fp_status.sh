@@ -135,6 +135,24 @@ check_status()
     else
         print_telemetry_log ${ADV_LEVL_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
     fi
+
+    if [ -e ${ADVSEC_AGENT_ENABLED_PATH} ]; then
+        print_telemetry_log ${ADV_AGENT_RFC_ENABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    else
+        print_telemetry_log ${ADV_AGENT_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    fi
+
+    if [ -e ${ADVSEC_SAFEBROWSING_ENABLED_PATH} ]; then
+        print_telemetry_log ${ADV_SAFEBROWSING_RFC_ENABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    else
+        print_telemetry_log ${ADV_SAFEBROWSING_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    fi
+
+    if [ -e ${ADVSEC_CUJOTELEMETRYWIFIFP_ENABLED_PATH} ]; then
+        print_telemetry_log ${ADV_CUJOTELEMETRYWIFIFP_RFC_ENABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    else
+        print_telemetry_log ${ADV_CUJOTELEMETRYWIFIFP_RFC_DISABLE_LOG} ${ADVSEC_AGENT_LOG_PATH}
+    fi
 }
 
 print_telemetry_log()

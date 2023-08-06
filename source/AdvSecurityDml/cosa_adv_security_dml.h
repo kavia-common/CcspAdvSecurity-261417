@@ -613,4 +613,76 @@ Levl_RFC_SetParamBoolValue
         char*                       ParamName,
         BOOL                        bValue
     );
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.AdvSecAgent.
+
+    *  AdvSecAgent_RFC_GetParamBoolValue
+    *  AdvSecAgent_RFC_SetParamBoolValue
+
+***********************************************************************/
+BOOL
+AdvSecAgent_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    );
+BOOL
+AdvSecAgent_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    );
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.AdvSecSafeBrowsing.
+
+    *  AdvSecSafeBrowsing_RFC_GetParamBoolValue
+    *  AdvSecSafeBrowsing_RFC_SetParamBoolValue
+
+***********************************************************************/
+BOOL
+AdvSecSafeBrowsing_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    );
+BOOL
+AdvSecSafeBrowsing_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    );
+/***********************************************************************
+
+ APIs for Object:
+
+    X_RDKCENTRAL-COM_RFC.Feature.AdvSecCujoTelemetryWiFiFP.
+
+    *  AdvSecCujoTelemetryWiFiFP_RFC_GetParamBoolValue
+    *  AdvSecCujoTelemetryWiFiFP_RFC_SetParamBoolValue
+
+***********************************************************************/
+BOOL
+AdvSecCujoTelemetryWiFiFP_RFC_GetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL*                       pBool
+    );
+BOOL
+AdvSecCujoTelemetryWiFiFP_RFC_SetParamBoolValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        BOOL                        bValue
+    );
 #endif //_COSA_ADV_SECURITY_DML_H
