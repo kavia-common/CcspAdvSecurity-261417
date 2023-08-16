@@ -2960,14 +2960,19 @@ AdvSecAgentRaptr_RFC_SetParamBoolValue
         if(bValue == g_pAdvSecAgent->pRaptr_RFC->bEnable)
                 return TRUE;
         if( bValue )
-                returnStatus = CosaAdvSecAgentRaptrInit(g_pAdvSecAgent->pRaptr_RFC);
+        {
+            returnStatus = CosaAdvSecAgentRaptrInit(g_pAdvSecAgent->pRaptr_RFC);
+        }
         else
-                returnStatus = CosaAdvSecAgentRaptrDeInit(g_pAdvSecAgent->pRaptr_RFC);
+        {
+            CcspTraceWarning(("AdvSecAgentRaptr_RFC can't be disabled from agent\n"));
+            return FALSE;
+        }
 
         if ( returnStatus != ANSC_STATUS_SUCCESS )
         {
             CcspTraceInfo(("%s EXIT Error\n", __FUNCTION__));
-            return  returnStatus;
+            return  FALSE;
         }
         return TRUE;
     }
