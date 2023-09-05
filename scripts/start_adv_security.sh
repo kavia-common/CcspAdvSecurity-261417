@@ -837,10 +837,16 @@ if [ "$1" = "-disableOTM" ]; then
 fi
 
 if [ "$1" = "-enableUS" ]; then
+    # To remove kernel module dependent firewall rules
+    do_firewall_restart
+    # To unload / load required kernel modules during cujo-agent restart
+    rm -f ${ADVSEC_NFLUA_LOADED}
     enable_userspace "RR" "FR"
 fi
 
 if [ "$1" = "-disableUS" ]; then
+    # To unload / load required kernel modules during cujo-agent restart
+    rm -f ${ADVSEC_NFLUA_LOADED}
     disable_userspace "RR" "FR"
 fi
 

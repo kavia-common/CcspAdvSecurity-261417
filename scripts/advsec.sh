@@ -42,7 +42,6 @@ export APPLIANCE_MODE="EMBEDDED"
 export NFLUA_MODULE_PATH="/lib/modules/$(uname -r)/nflua.ko"
 export LUACONNTRACK_MODULE_PATH="/lib/modules/$(uname -r)/luaconntrack.ko"
 export LUADATA_MODULE_PATH="/lib/modules/$(uname -r)/luadata.ko"
-export LUABASE64_MODULE_PATH="/lib/modules/$(uname -r)/luabase64.ko"
 export LUAJSON_MODULE_PATH="/lib/modules/$(uname -r)/luajson.ko"
 export LUNATIK_MODULE_PATH="/lib/modules/$(uname -r)/lunatik.ko"
 export LUAPUMA_MODULE_PATH="/lib/modules/$(uname -r)/luapuma.ko"
@@ -346,15 +345,31 @@ advsec_module_load()
 		fi
 	fi
 
-	advsec_kernel_module_load $LUNATIK_MODULE_PATH 
-	advsec_kernel_module_load $LUADATA_MODULE_PATH
-	advsec_kernel_module_load $LUAKCRYPTO_MODULE_PATH 
-	advsec_kernel_module_load $LUAJSON_MODULE_PATH 
-	advsec_kernel_module_load $LUABASE64_MODULE_PATH 
-	advsec_kernel_module_load $LUACONNTRACK_MODULE_PATH
-	advsec_kernel_module_load $NFLUA_MODULE_PATH
-	advsec_kernel_module_load $LUAPUMA_MODULE_PATH
-	advsec_kernel_module_load $PUMASTATS_MODULE_PATH        
+        if [ "$ADVSEC_USERSPACE_RFC_ENABLED" -eq 0 ]; then
+            # unload userspace kernel module - switching from userspace to nflua mode
+            if [ "$ADV_PC_RFC_ENABLED" = "1" ]; then
+                advsec_kernel_module_unload $PUMASTATS_MODULE_PATH
+            fi
+            advsec_kernel_module_load $LUNATIK_MODULE_PATH
+            advsec_kernel_module_load $LUADATA_MODULE_PATH
+            advsec_kernel_module_load $LUAKCRYPTO_MODULE_PATH
+            advsec_kernel_module_load $LUAJSON_MODULE_PATH
+            advsec_kernel_module_load $LUACONNTRACK_MODULE_PATH
+            advsec_kernel_module_load $NFLUA_MODULE_PATH
+            advsec_kernel_module_load $LUAPUMA_MODULE_PATH
+        else
+            # unload nflua kernel modules - switching from nflua to userspace mode
+            advsec_kernel_module_unload $NFLUA_MODULE_PATH
+            advsec_kernel_module_unload $LUAPUMA_MODULE_PATH
+            advsec_kernel_module_unload $LUACONNTRACK_MODULE_PATH
+            advsec_kernel_module_unload $LUAJSON_MODULE_PATH
+            advsec_kernel_module_unload $LUADATA_MODULE_PATH
+            advsec_kernel_module_unload $LUAKCRYPTO_MODULE_PATH
+            advsec_kernel_module_unload $LUNATIK_MODULE_PATH
+            if [ "$ADV_PC_RFC_ENABLED" = "1" ]; then
+                advsec_kernel_module_load $PUMASTATS_MODULE_PATH
+            fi
+        fi
 
 	if [ "$MODEL_NUM" = "TG1682G" ] && [ "$sysfs_mount" = "1" ]; then
 		umount /sys
@@ -374,15 +389,19 @@ advsec_module_unload()
                 fi
         fi
 
-        advsec_kernel_module_unload $NFLUA_MODULE_PATH
-        advsec_kernel_module_unload $PUMASTATS_MODULE_PATH
-        advsec_kernel_module_unload $LUAPUMA_MODULE_PATH
-        advsec_kernel_module_unload $LUACONNTRACK_MODULE_PATH
-        advsec_kernel_module_unload $LUAJSON_MODULE_PATH
-        advsec_kernel_module_unload $LUABASE64_MODULE_PATH
-        advsec_kernel_module_unload $LUADATA_MODULE_PATH
-        advsec_kernel_module_unload $LUAKCRYPTO_MODULE_PATH
-        advsec_kernel_module_unload $LUNATIK_MODULE_PATH
+        if [ "$ADVSEC_USERSPACE_RFC_ENABLED" -eq 0 ]; then
+            advsec_kernel_module_unload $NFLUA_MODULE_PATH
+            advsec_kernel_module_unload $LUAPUMA_MODULE_PATH
+            advsec_kernel_module_unload $LUACONNTRACK_MODULE_PATH
+            advsec_kernel_module_unload $LUAJSON_MODULE_PATH
+            advsec_kernel_module_unload $LUADATA_MODULE_PATH
+            advsec_kernel_module_unload $LUAKCRYPTO_MODULE_PATH
+            advsec_kernel_module_unload $LUNATIK_MODULE_PATH
+        else
+            if [ "$ADV_PC_RFC_ENABLED" = "1" ]; then
+                advsec_kernel_module_unload $PUMASTATS_MODULE_PATH
+            fi
+        fi
 
 	if [ "$MODEL_NUM" = "TG1682G" ] && [ "$sysfs_mount" = "1" ]; then
 		umount /sys
@@ -405,12 +424,15 @@ advsec_kernel_module_load()
 advsec_kernel_module_unload()
 {
     if [ -e $1 ]; then
-        rmmod $1 2>> $ADVSEC_AGENT_LOG_PATH
-        STATUS=$?
-        if [ ${STATUS} ]; then
-            echo_t "[ADVSEC] kernel module $1 successfully unloaded"  >> $ADVSEC_AGENT_LOG_PATH
-        else
-            echo_t "[ADVSEC] Unable to unload $1 kernel module"  >> $ADVSEC_AGENT_LOG_PATH
+        module_name=$(basename "$1" | cut -d . -f1)
+        if lsmod | grep -q "^$module_name"; then
+            rmmod $1 2>> $ADVSEC_AGENT_LOG_PATH
+            STATUS=$?
+            if [ ${STATUS} ]; then
+                echo_t "[ADVSEC] kernel module $1 successfully unloaded"  >> $ADVSEC_AGENT_LOG_PATH
+            else
+                echo_t "[ADVSEC] Unable to unload $1 kernel module"  >> $ADVSEC_AGENT_LOG_PATH
+            fi
         fi
     fi
 }
