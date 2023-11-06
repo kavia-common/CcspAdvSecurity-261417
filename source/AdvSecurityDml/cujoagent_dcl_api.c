@@ -1930,7 +1930,7 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
    *    "AddAssociatedClients" for connected clients.
    *    "RemoveWiFiAssociatedClients" for disconnected clients.
    *
-   * WIFI_ANALYTICS_FRAME_EVENTS:
+   * DEV_WIFI_EVENTS_VAP_FRAMES_MGMT:
    *    RDK metadata + IEEE802 mgmt frame.
    *
    * WIFI_ACCESSPOINT_DEVICE_CONNECTED:
@@ -1942,7 +1942,7 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
       /* event name, filter, interval, duration, handler, user data, handle, async handler, publish on subscribe */
       {WIFI_WEBCONFIG_DOC_DATA_NORTH, NULL, 0, 0, cujoagent_webconfig_handler, consumer, NULL, NULL, false},
       {WIFI_WEBCONFIG_GET_ASSOC, NULL, 0, 0, cujoagent_webconfig_handler, consumer, NULL, NULL, false},
-      {WIFI_ANALYTICS_FRAME_EVENTS, NULL, 0, 0, cujoagent_frame_events_handler, consumer, NULL, NULL, false},
+      {DEV_WIFI_EVENTS_VAP_FRAMES_MGMT, NULL, 0, 0, cujoagent_frame_events_handler, consumer, NULL, NULL, false},
       {WIFI_ACCESSPOINT_DEVICE_CONNECTED, NULL, 0, 0, cujoagent_device_connected_handler, consumer, NULL, NULL, false},
       {WIFI_ACCESSPOINT_DEVICE_DISCONNECTED, NULL, 0, 0, cujoagent_device_disconnected_handler, consumer, NULL, NULL, false},
   };
@@ -1976,12 +1976,13 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
     switch (i) {
     case 0: // WIFI_WEBCONFIG_DOC_DATA_NORTH
     case 1: // WIFI_WEBCONFIG_GET_ASSOC
-    case 2: // WIFI_ANALYTICS_FRAME_EVENTS
       consumer->subscriptions_count++;
       break;
+    case 2: // DEV_WIFI_EVENTS_VAP_FRAMES_MGMT
     case 3: // WIFI_ACCESSPOINT_DEVICE_CONNECTED
     case 4: // WIFI_ACCESSPOINT_DEVICE_DISCONNECTED
       consumer->subscriptions_count += vap_subs_count;
+      break;
     default:
       break;
     }
@@ -2010,11 +2011,11 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
     switch (i) {
     case 0: // WIFI_WEBCONFIG_DOC_DATA_NORTH
     case 1: // WIFI_WEBCONFIG_GET_ASSOC
-    case 2: // WIFI_ANALYTICS_FRAME_EVENTS
       cujoagent_fill_subscription(consumer->subscriptions, subs_idx,
                                   filler_name, &filler_subs[i]);
       subs_idx++;
       break;
+    case 2: // DEV_WIFI_EVENTS_VAP_FRAMES_MGMT
     case 3: // WIFI_ACCESSPOINT_DEVICE_CONNECTED
     case 4: // WIFI_ACCESSPOINT_DEVICE_DISCONNECTED
       for (unsigned int j = 0; j < vap_subs_count; j++) {

@@ -36,6 +36,8 @@
 #define WIFI_WEBCONFIG_INIT_DATA_NAMESPACE WIFI_WEBCONFIG_INIT_DATA
 #endif
 
+#define DEV_WIFI_EVENTS_VAP_FRAMES_MGMT                                        \
+  "Device.WiFi.Events.VAP.%d.Frames.Mgmt"
 #define WIFI_ACCESSPOINT_DEVICE_CONNECTED                                      \
   "Device.WiFi.AccessPoint.%d.X_RDK_deviceConnected"
 #define WIFI_ACCESSPOINT_DEVICE_DISCONNECTED                                   \
