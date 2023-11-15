@@ -1325,6 +1325,7 @@ cujoagent_process_webconfig_event(cujoagent_wifi_consumer_t *consumer,
   default:
     break; // default
   }
+  webconfig_data_free(data);
   if (data != NULL) {
     free(data);
     data = NULL;
