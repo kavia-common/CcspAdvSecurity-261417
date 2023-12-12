@@ -101,7 +101,7 @@
 
 #define NUM_SYSEVENT_TYPES (sizeof(advSysEvent_type_table)/sizeof(advSysEvent_type_table[0]))
 
-#if defined(_PLATFORM_RASPBERRYPI_) || defined(_PLATFORM_TURRIS_)
+#if defined(_PLATFORM_RASPBERRYPI_) || defined(_PLATFORM_TURRIS_) || defined(_XER5_PRODUCT_REQ_)
 #include "ccsp_vendor.h"
 #endif
 
@@ -963,12 +963,14 @@ CosaSecurityInitialize
         CcspTraceError(("AdvSecurityEventConsumer: rbus_open failed: %d\n", ret));
         return ANSC_STATUS_FAILURE;
     }
-
+#if !defined(_XER5_PRODUCT_REQ_)
 #if defined(_COSA_BCM_MIPS_)
     dpoe_mac_address_t tDpoe_Mac;
 #else
     CMMGMT_CM_DHCP_INFO dhcpinfo;
 #endif
+#endif
+
 
     if ( platform_hal_PandMDBInit() == 0)
     {
@@ -979,7 +981,7 @@ CosaSecurityInitialize
         CcspTraceError(("CcspAdvSecurity: Failed to initiate DB\n"));
     }
 
-#if !defined(_COSA_BCM_MIPS_)
+#if !defined(_COSA_BCM_MIPS_) && !defined(_XER5_PRODUCT_REQ_)
     if ( cm_hal_InitDB() == 0)
     {
         CcspTraceInfo(("CcspAdvSecurity: cm_hal DB initiated successfully\n"));
@@ -1087,6 +1089,7 @@ CosaSecurityInitialize
         }
         CcspTraceInfo(("CcspAdvSecurity: deviceMac [%s]\n", deviceMac));
     }
+    #if !defined(_XER5_PRODUCT_REQ_)
     else if (cm_hal_GetDHCPInfo(&dhcpinfo) == 0 )
     {
           rc = strcmp_s(dhcpinfo.MACAddress, sizeof(dhcpinfo.MACAddress), ADVSEC_DEFAULT_CM_MAC, &ind);
@@ -1111,6 +1114,7 @@ CosaSecurityInitialize
               exit(0);
           }
     }
+    #endif
     else
     {
         CcspTraceWarning(("CcspAdvSecurity: Unable to get MACAdress or HAL not ready\n"));
