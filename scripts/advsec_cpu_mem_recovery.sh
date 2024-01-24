@@ -29,19 +29,22 @@ fi
 KB=1024
 SAMPLING_TIME=10
 MAX_CPU_THRESHOLD=45
+
+# soft and hard limits are in MB
 MAX_MEM_FIRST_SOFT_LIMIT=40
 MAX_MEM_SECOND_SOFT_LIMIT=45
 MAX_MEM_HARD_LIMIT=50
-MIN_RSS_FIRST_THRESHOLD=$(($MAX_MEM_FIRST_SOFT_LIMIT * $KB)) #kb
-MIN_RSS_SECOND_THRESHOLD=$(($MAX_MEM_SECOND_SOFT_LIMIT * $KB)) #kb
-MAX_RSS_THRESHOLD=$(($MAX_MEM_HARD_LIMIT * $KB)) #kb
-LOWFREE_MEM_THRESHOLD=$((10 * $KB))
 
 #syscfg contains value in MB.
 max_rss=`syscfg get Advsecurity_RabidMemoryLimit`
 if [ "$max_rss" != "" ]; then
-        MAX_RSS_THRESHOLD=$(($max_rss * $KB))
+    MAX_MEM_HARD_LIMIT=$max_rss
 fi
+
+MIN_RSS_FIRST_THRESHOLD=$(($MAX_MEM_FIRST_SOFT_LIMIT * $KB)) #kb
+MIN_RSS_SECOND_THRESHOLD=$(($MAX_MEM_SECOND_SOFT_LIMIT * $KB)) #kb
+MAX_RSS_THRESHOLD=$(($MAX_MEM_HARD_LIMIT * $KB)) #kb
+LOWFREE_MEM_THRESHOLD=$((10 * $KB))
 
 if [ "$1" != "" ]; then
 	SAMPLING_TIME=$1
@@ -127,9 +130,9 @@ log_agent_mem_statistics()
 		advsec_restart_agent "HighRSS"
 		exit
 	elif [ "$total_rss_mem" -ge "$MIN_RSS_SECOND_THRESHOLD" ]; then
-                echo_t "Warning !!! Reached Soft limit of $MIN_RSS_SECOND_THRESHOLD MB, current memory:$total_rss_mem" >> $ADVSEC_AGENT_LOG_PATH
+                echo_t "Warning !!! Reached Soft limit of $MAX_MEM_SECOND_SOFT_LIMIT MB, current memory:$total_rss_mem" >> $ADVSEC_AGENT_LOG_PATH
 	elif [ "$total_rss_mem" -ge "$MIN_RSS_FIRST_THRESHOLD" ]; then
-                echo_t "Warning !!! Reached Soft limit of $MIN_RSS_FIRST_THRESHOLD MB, current memory:$total_rss_mem" >> $ADVSEC_AGENT_LOG_PATH
+                echo_t "Warning !!! Reached Soft limit of $MAX_MEM_FIRST_SOFT_LIMIT MB, current memory:$total_rss_mem" >> $ADVSEC_AGENT_LOG_PATH
         fi
 
 	if [ "$BOX_TYPE" = "XF3" ]; then
@@ -141,20 +144,22 @@ log_agent_mem_statistics()
 		fi
 	fi
 
-	tracer_interval=`${RUNTIME_DIR}/bin/${CUJO_AGENT_SH} -e 'return cujo.config.tracer_interval'`
-	if [ "x${tracer_interval}" = "x" ]; then
-		${RUNTIME_DIR}/bin/${CUJO_AGENT_SH} -e 'cujo.nf.dostring([[print("nfluamem:"..collectgarbage("count"))]])'
-		nflua_rss=`dmesg | grep nfluamem: | tail -1 | cut -d':' -f2`
-		if [ "${nflua_rss}" = "" ]; then
-			nflua_rss=0
-		fi
-		# nflua_rss is in bytes
-		nflua_rss=$((${nflua_rss} / $KB))
-		echo_t "NFLua memory usage:${nflua_rss}" >> $ADVSEC_AGENT_LOG_PATH
+	if [ ! -e ${ADVSEC_USERSPACE_ENABLED_PATH} ]; then
+		tracer_interval=`${RUNTIME_DIR}/bin/${CUJO_AGENT_SH} -e 'return cujo.config.tracer_interval'`
+		if [ "x${tracer_interval}" = "x" ]; then
+			${RUNTIME_DIR}/bin/${CUJO_AGENT_SH} -e 'cujo.nf.dostring([[print("nfluamem:"..collectgarbage("count"))]])'
+			nflua_rss=`dmesg | grep nfluamem: | tail -1 | cut -d':' -f2`
+			if [ "${nflua_rss}" = "" ]; then
+				nflua_rss=0
+			fi
+			# nflua_rss is in bytes
+			nflua_rss=$((${nflua_rss} / $KB))
+			echo_t "NFLua memory usage:${nflua_rss}" >> $ADVSEC_AGENT_LOG_PATH
 
-		if [ "${nflua_rss}" -ge "${MAX_RSS_THRESHOLD}" ]; then
-			advsec_restart_agent "NfluaHighRSS"
-			exit
+			if [ "${nflua_rss}" -ge "${MAX_RSS_THRESHOLD}" ]; then
+				advsec_restart_agent "NfluaHighRSS"
+				exit
+			fi
 		fi
 	fi
 }
