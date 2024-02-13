@@ -1591,10 +1591,18 @@ static void advsec_start_logger_thread(void)
     int err;
     pthread_t logger_thread;
 
-    err = pthread_create(&logger_thread, NULL, advsec_logger_th, NULL);
-    if(0 != err)
+    if (!Is_Device_Finger_Print_Enabled())
     {
-        CcspTraceError(("%s: create logger thread error!\n", __FUNCTION__));
+       CcspTraceWarning(("%s: DeviceFingerPrintEnabled:%d is not enabled!\n",__FUNCTION__, Is_Device_Finger_Print_Enabled()));
+    }
+    else
+    {
+      CcspTraceWarning(("%s: DeviceFingerPrintEnabled:%d is enabled, start the logger thread\n",__FUNCTION__, Is_Device_Finger_Print_Enabled()));
+      err = pthread_create(&logger_thread, NULL, advsec_logger_th, NULL);
+      if(0 != err)
+      {
+          CcspTraceError(("%s: create logger thread error!\n", __FUNCTION__));
+      }
     }
 }
 
