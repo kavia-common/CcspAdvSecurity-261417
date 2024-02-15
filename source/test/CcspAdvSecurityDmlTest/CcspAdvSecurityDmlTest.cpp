@@ -52,8 +52,10 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_start_features_sb)
     const advsec_feature_type type = ADVSEC_SAFEBROWSING;
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -start sb null &";
     ULONG expectedSBEnable = 1;
-    char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
-    char *fname = "/tmp/advsec_initialized";
+    /* CID 278422: Parse warning */
+    const char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
+    /* CID 278421: Parse warning */
+    const char *fname = "/tmp/advsec_initialized";
     int val = 0;
     FILE* file = NULL;
 
@@ -107,7 +109,14 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_start_features_sb)
     EXPECT_EQ(TRUE, g_pAdvSecAgent->pAdvSec->pSafeBrows->bEnable);
 
     if ( val == 1)
-    remove(fname);
+    {
+        /* CID 278423: Unchecked return value from library */
+        int ret = remove(fname);
+        if(ret != 0)
+        {
+            printf("Error deleting file %s",fname);
+        }
+    }
 
     free(g_pAdvSecAgent->pAdvSec->pSafeBrows);
     free(g_pAdvSecAgent->pAdvSec);
@@ -119,8 +128,9 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_start_features_sf)
     const advsec_feature_type type = ADVSEC_SOFTFLOWD;
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -start null sf &";
     ULONG expectedSFEnable = 1;
-    char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
-    char *fname = "/tmp/advsec_initialized";
+    /* CID 278428: Parse warning */
+    const char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
+    const char *fname = "/tmp/advsec_initialized";
     int val = 0;
     FILE* file = NULL;
 
@@ -173,9 +183,15 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_start_features_sf)
     EXPECT_EQ(ANSC_STATUS_SUCCESS, CosaAdvSecStartFeatures(type));
     EXPECT_EQ(TRUE, g_pAdvSecAgent->pAdvSec->pSoftFlowd->bEnable);
 
-    if(val == 1)
-    remove(fname);
-
+    if ( val == 1)
+    {
+        /* CID 278430: Unchecked return value from library */
+        int ret = remove(fname);
+        if(ret != 0)
+        {
+            printf("Error deleting file %s",fname);
+        }
+    }
     free(g_pAdvSecAgent->pAdvSec->pSoftFlowd);
     free(g_pAdvSecAgent->pAdvSec);
     free(g_pAdvSecAgent);
@@ -186,9 +202,10 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_start_features_sb_sf)
     const advsec_feature_type type = ADVSEC_ALL;
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -start sb sf &";
     ULONG expectedSBSFEnable = 1;
-    char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
-    char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
-    char *fname = "/tmp/advsec_initialized";
+    /* CID 278428: Parse warning */
+    const char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
+    const char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
+    const char *fname = "/tmp/advsec_initialized";
     int val = 0;
     FILE* file = NULL;
 
@@ -257,8 +274,15 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_start_features_sb_sf)
     EXPECT_EQ(TRUE, g_pAdvSecAgent->pAdvSec->pSafeBrows->bEnable);
     EXPECT_EQ(TRUE, g_pAdvSecAgent->pAdvSec->pSoftFlowd->bEnable);
 
-    if(val == 1)
-    remove(fname);
+    if ( val == 1)
+    {
+        /* CID 278425: Unchecked return value from library */
+        int ret = remove(fname);
+        if(ret != 0)
+        {
+            printf("Error deleting file %s",fname);
+        }
+    }
 
     free(g_pAdvSecAgent->pAdvSec->pSafeBrows);
     free(g_pAdvSecAgent->pAdvSec->pSoftFlowd);
@@ -271,7 +295,8 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_stop_features_sb)
     const advsec_feature_type type = ADVSEC_SAFEBROWSING;
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -stop sb null &";
     ULONG expectedSBEnable = 0;
-    char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
+    /* CID 278428: Parse warning */
+    const char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
 
     g_pAdvSecAgent = (COSA_DATAMODEL_AGENT *)malloc(sizeof(COSA_DATAMODEL_AGENT));
     if (!g_pAdvSecAgent)
@@ -321,7 +346,8 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_stop_features_sf)
     const advsec_feature_type type = ADVSEC_SOFTFLOWD;
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -stop null sf &";
     ULONG expectedSFEnable = 0;
-    char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
+    /* CID 278428: Parse warning */
+    const char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
 
     g_pAdvSecAgent = (COSA_DATAMODEL_AGENT *)malloc(sizeof(COSA_DATAMODEL_AGENT));
     if (!g_pAdvSecAgent)
@@ -371,8 +397,9 @@ TEST_F(CcspAdvSecurityDmlTestFixture, ccsp_advsec_stop_features_sb_sf)
     const advsec_feature_type type = ADVSEC_ALL;
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -stop sb sf &";
     ULONG expectedSBSFEnable = 0;
-    char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
-    char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
+    /* CID 278428: Parse warning */
+    const char *AdvSecuritySBEnabled = "Advsecurity_SafeBrowsing";
+    const char *AdvSecuritySFEnabled = "Advsecurity_Softflowd";
 
     g_pAdvSecAgent = (COSA_DATAMODEL_AGENT *)malloc(sizeof(COSA_DATAMODEL_AGENT));
     if (!g_pAdvSecAgent)
@@ -438,7 +465,8 @@ TEST_F(CcspAdvSecurityDmlTestFixture, Cosa_AdvSec_Agent_Raptr_Init)
 {
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -enableRaptr &";
     ULONG expectedRaptrEnable = 1;
-    char *RaptrEnabled = "Adv_RaptrRFCEnable";
+    /* CID 278426: Parse warning */
+    const char *RaptrEnabled = "Adv_RaptrRFCEnable";
 
     g_pAdvSecAgent = (COSA_DATAMODEL_AGENT *)malloc(sizeof(COSA_DATAMODEL_AGENT));
     if (!g_pAdvSecAgent)
@@ -477,7 +505,8 @@ TEST_F(CcspAdvSecurityDmlTestFixture, Cosa_AdvSec_Agent_Raptr_DeInit)
 {
     const std::string cmd = "/usr/ccsp/advsec/start_adv_security.sh -disableRaptr &";
     ULONG expectedRaptrEnable = 0;
-    char *RaptrEnabled = "Adv_RaptrRFCEnable";
+    /* CID 278426: Parse warning */
+    const char *RaptrEnabled = "Adv_RaptrRFCEnable";
 
     g_pAdvSecAgent = (COSA_DATAMODEL_AGENT *)malloc(sizeof(COSA_DATAMODEL_AGENT));
     if (!g_pAdvSecAgent)

@@ -319,24 +319,48 @@ BOOL isCujoBlocklisted()
     }
     fseek(fp, 0, SEEK_END);
     len = ftell(fp);
+    /* CID 255483: Argument cannot be negative */
+    if(len == -1)
+    {
+        fclose(fp);
+        return ret;
+    }
     fseek(fp, 0, SEEK_SET);
     buf = (char*)malloc(sizeof(char) * (len + 1));
     if (buf != NULL)
     {
         memset(buf, 0, (sizeof(char) * (len + 1)));
-        fread(buf, 1, len, fp);
+        /* CID 255486: Ignoring number of bytes read */
+        int result = fread(buf, 1, len, fp);
+        if (result != len)
+        {
+            CcspTraceError(("Failed to read file %s:%d\n", __FUNCTION__, __LINE__));
+            free(buf);
+            buf = NULL;
+            fclose(fp);
+            return ret;
+        }
+        else
+        {
+            buf[result] = '\0';
+        }
     }
     else
     {
         CcspTraceError(("Memory allocation failed for buffer %s:%d\n", __FUNCTION__, __LINE__));
     }
     fclose(fp);
-    if((buf != NULL) && (strlen(buf) != 0))
+
+    if(buf != NULL)
     {
-        if(strcasestr(buf,process_name) != NULL)
+        /* CID 255468: Resource leak */
+        if(strlen(buf) != 0)
         {
-            CcspTraceInfo(("process[%s] is found in blocklist, thus process runs in Root mode\n", process_name));
-            ret = true;
+            if(strcasestr(buf,process_name) != NULL)
+            {
+                CcspTraceInfo(("process[%s] is found in blocklist, thus process runs in Root mode\n", process_name));
+                ret = true;
+            }
         }
         free(buf);
         buf = NULL;

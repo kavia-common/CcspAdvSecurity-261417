@@ -204,6 +204,7 @@ static BOOL Advsec_getPartnerBasedURL(char *url)
     char dstPath[64]="/com/cisco/spvtg/ccsp/pam";
     char *paramNames[]={PARTNER_REDIRECTORURL_PARAMNAME};
     int  valNum = 0;
+    errno_t rc = -1;
     CcspTraceInfo(("Fetching the Redirector URL based on partnerID\n"));
 
     ret = CcspBaseIf_getParameterValues(
@@ -223,7 +224,9 @@ static BOOL Advsec_getPartnerBasedURL(char *url)
     }
     if(strlen(valStructs[0]->parameterValue) > 0)
     {
-        strcpy(url,valStructs[0]->parameterValue);
+        /* CID 278549: Calling risky function */
+        rc = strcpy_s(url,BUFFERSIZE_MAX-1,valStructs[0]->parameterValue);
+        ERR_CHK(rc);
         CcspTraceInfo(("%s Returned URL for the partner = %s\n",__FUNCTION__, url));
         return true;
     }
@@ -263,14 +266,12 @@ static BOOL Is_Agent_Initialization_Completed()
 
 static void advsec_create_dir(char *path)
 {
-    struct stat st = {0};
-     int ret =0;
-    if (stat(path, &st) == -1)
+    int ret =0;
+    /* CID 135545: Time of check time of use  */
+    ret = mkdir(path, 0777);
+    if (ret < 0 && errno != EEXIST)
     {
-      /* Coverity Fix CID: 135545 TOCTOU */
-      ret = mkdir(path, 0777);
-      if (ret < 0 && errno != EEXIST)
-      CcspTraceError(("%s:%d\n", __FUNCTION__,errno));
+        CcspTraceError(("%s:Folder Not created. Error %d\n", __FUNCTION__,errno));
     }
 }
 
@@ -303,7 +304,13 @@ static BOOL advsec_read_from_file(char *fpath, char *str)
 
     if ((file = fopen(fpath, "r")))
     {
-        fscanf(file,"%s",str);
+        /* CID 162508: Calling risky function */
+        char format[20] = {'\0'};
+        errno_t rc = -1;
+        snprintf(format,sizeof(format),"%%%ds", BUFLEN_1024-1);
+        /* CID 162506: Unchecked return value from library */
+        rc = fscanf(file, format, str);
+        ERR_CHK(rc);
         fclose(file);
         return 1;
     }
@@ -351,7 +358,8 @@ ANSC_STATUS CosaSetSysCfgString( char* setting, char* pValue )
 
 static void Advsec_SetDefaultsUrl()
 {
-   char out_val[256] = {'\0'};
+   /* CID 278549: Calling risky function */
+   char out_val[BUFFERSIZE_MAX] = {'\0'};
 
    if( Advsec_getPartnerBasedURL(out_val) )
    {
@@ -626,6 +634,9 @@ ANSC_STATUS CosaAdvSecFetchSbConfig(char* paramName, char* pValue, ULONG* pUlSiz
     if( !advsec_read_from_file(SAFEBRO_CONFIG_FILE_PATH,data) )
     {
         CcspTraceWarning(("Error in opening safebro config JSON file %s\n", SAFEBRO_CONFIG_FILE_PATH));
+        /* CID 190454: Resource leak */
+        free(data);
+        data = NULL;
         return ANSC_STATUS_FAILURE;
     }
     else if ( strlen(data) != 0)
@@ -1056,10 +1067,13 @@ CosaSecurityInitialize
     token_t  token;
     int  ind = -1;
     int fd = sysevent_open("127.0.0.1", SE_SERVER_WELL_KNOWN_PORT, SE_VERSION, "advsec", &token);
-    if (!fd)
+    if (fd < 0)
     {
         /* Coverity Fix CID : 125132,125510 PRINTF_ARGS */
         CcspTraceError(("CcspAdvSecurity: Failed to get sysevent fd %d\n", fd));
+        /* CID 59050: Improper use of negative value */
+	/* exit with error code 1 */
+        exit(1);
     }
 
     char deviceMACValue[32] = { '\0' };
@@ -2012,7 +2026,14 @@ ANSC_STATUS CosaAdvSecGetLoggingPeriod()
     ANSC_STATUS  returnStatus = ANSC_STATUS_SUCCESS;
     ULONG value = ADVSEC_DEFAULT_LOG_TIMEOUT;
     returnStatus = CosaGetSysCfgUlong(g_DeviceFingerPrintLogginPeriod, &value);
-    g_pAdvSecAgent->ulLoggingPeriod = value;
+
+    /* CID 135645: Data race condition */
+    if ( returnStatus == ANSC_STATUS_SUCCESS )
+    {
+        pthread_mutex_lock(&logMutex);
+        g_pAdvSecAgent->ulLoggingPeriod = value;
+        pthread_mutex_unlock(&logMutex);
+    }
     return returnStatus;
 }
 
@@ -2249,9 +2270,14 @@ void advsec_handle_sysevent_notification(char *event, char *val)
                     {
                         char ip_port[COMMAND_MAX];
                         memset(ip_port, 0, sizeof(ip_port));
-                        strcpy(ip_port,ip);
-                        strcat(ip_port,":");
-                        strcat(ip_port,port);
+                        /* CID 160362: Calling risky function */
+                        rc = strcpy_s(ip_port,sizeof(ip_port),ip);
+                        ERR_CHK(rc);
+                        /*CID 162510: Copy into fixed size buffer */
+                        rc = strcat_s(ip_port,sizeof(ip_port),":");
+                        ERR_CHK(rc);
+                        rc = strcat_s(ip_port,sizeof(ip_port),port);
+                        ERR_CHK(rc);
                         CcspTraceWarning(("CcspAdvSecurity: cloud ip:port %s\n",ip_port));
                         if ( ! advsec_write_to_file(ADVSEC_CLOUD_IP,ip_port) )
                         {
@@ -2366,7 +2392,12 @@ static void *advsec_sysevent_handler_th(void *arg)
     }
 
     /*first check the events status*/
-    advsec_check_sysevent_status(sysevent_fd, sysEtoken);
+    /* CID 161160: Useless call */
+    ANSC_STATUS ret_value  = advsec_check_sysevent_status(sysevent_fd, sysEtoken);
+    if(ret_value == ANSC_STATUS_FAILURE)
+    {
+        CcspTraceWarning(("advsec_check_sysevent_status() failed \n"));
+    }
 
     while(1)
     {

@@ -213,16 +213,16 @@ void advsec_webconfig_free_resources(void *arg)
     CcspTraceInfo((" Entering %s \n",__FUNCTION__));
     execData *blob_exec_data  = (execData*) arg;
 
-    advsecuritydoc_t *ad = (advsecuritydoc_t *) blob_exec_data->user_data ;
-
-    if ( ad != NULL )
-    {
-        advsecuritydoc_destroy(ad);  
-
-    }
-
+    /* CID 158652: Dereference before null check */
     if ( blob_exec_data != NULL )
     {
+        advsecuritydoc_t *ad = (advsecuritydoc_t *) blob_exec_data->user_data ;
+
+        if ( ad != NULL )
+        {
+            advsecuritydoc_destroy(ad);
+        }
+
         AnscFreeMemory (blob_exec_data);
         blob_exec_data = NULL ;
     }

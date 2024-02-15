@@ -70,8 +70,11 @@ static int cujoagent_consumer_init(cujoagent_wifi_consumer_t *consumer) {
     goto err;
   }
 
+  /* CID 339091: Data race condition */
+  pthread_mutex_lock(&consumer->lock);
   consumer->comms_ready = false;
   consumer->exit_consumer = false;
+  pthread_mutex_unlock(&consumer->lock);
   return 0;
 
 err:
@@ -264,7 +267,10 @@ static int cujoagent_wait_for_event(int epoll_fd, cujoagent_notify_t notify,
       return -1;
     }
 
-    if (read(efd, &u, sizeof(u)) < 0) {
+    /* CID 339096: Ignoring number of bytes read */
+    int bytes_read = read(efd, &u, sizeof(u));
+    if (bytes_read < 0)
+    {
       CcspTraceError(("Failed to read eventfd [%d]\n", efd));
       return -1;
     }
@@ -1287,7 +1293,7 @@ cujoagent_process_webconfig_event(cujoagent_wifi_consumer_t *consumer,
                           "failed or timed out\n",
                           mac_in_queue, queue_data->event_type));
           free(station_update_event);
-          station_update_event = NULL;
+          /* CID 340314: Unused value */
           free(consumer->tlv_ctx.tlv);
           consumer->tlv_ctx.tlv = NULL;
           free(queue_data);
@@ -1993,6 +1999,8 @@ cujoagent_rbus_subscribe(cujoagent_wifi_consumer_t *consumer) {
                                           consumer->subscriptions_count);
   if (consumer->subscriptions == NULL) {
     CcspTraceError(("Failed to allocate the subscriptions\n"));
+    /* CID 339680 Resource leak  */
+    free(vap_subs_indexes);
     return RBUS_ERROR_BUS_ERROR;
   }
 

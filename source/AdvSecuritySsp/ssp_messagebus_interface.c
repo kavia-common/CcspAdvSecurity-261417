@@ -192,7 +192,8 @@ ssp_AdvsecMbi_Initialize
 
     CcspTraceInfo(("In %s()\n", __FUNCTION__));
 
-    return ( returnStatus == ANSC_STATUS_SUCCESS ) ? 0 : 1;
+    /* CID 63136 Logically dead code */
+    return returnStatus;
 }
 
 int
@@ -206,7 +207,8 @@ ssp_AdvsecMbi_Finalize
 
     CcspTraceInfo(("In %s()\n", __FUNCTION__));
 
-    return ( returnStatus == ANSC_STATUS_SUCCESS ) ? 0 : 1;
+    /* CID 71564: Logically dead code */
+    return returnStatus;
 }
 
 
@@ -235,6 +237,7 @@ ssp_AdvsecMbi_FreeResources
 
     CcspTraceInfo(("In %s()\n", __FUNCTION__));
 
-    return ( returnStatus == ANSC_STATUS_SUCCESS ) ? 0 : 1;
+    /* CID 67240: Logically dead code */
+    return returnStatus;
 }
 
