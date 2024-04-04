@@ -85,7 +85,7 @@ check_status()
     echo `cujo-agent-status apptracker-active-macs` | tr " " "\n" > $ADV_PARENTAL_CONTROL_ACTIVEMACSFILE
     if [ -e ${ADV_PARENTAL_CONTROL_PATH} ]; then
         if [ -e $ADV_PARENTAL_CONTROL_ACTIVEMACSFILE ]; then
-            _ACTIVE_MACS_COUNT=`cat $ADV_PARENTAL_CONTROL_ACTIVEMACSFILE | wc -l`
+            _ACTIVE_MACS_COUNT=`cat $ADV_PARENTAL_CONTROL_ACTIVEMACSFILE |  grep ":" | wc -l`
         else
             _ACTIVE_MACS_COUNT=0
         fi

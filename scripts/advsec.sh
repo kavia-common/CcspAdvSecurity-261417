@@ -28,7 +28,7 @@ fi
 CUJO_AGENT="cujo-agent"
 CUJO_AGENT_SH="cujo-agent --ctl"
 CUJO_AGENT_LOG="CujoAgent"
-CUJO_AGENT_USER_NAME="_rabid"
+CUJO_AGENT_USER_NAME="_cujo-agent"
 CUJO_AGENT_STATUS="cujo-agent-status"
 
 if [ "$BOX_TYPE" = "XB3" ] || [ "$BOX_TYPE" = "XF3" ]; then
@@ -614,9 +614,16 @@ advsec_restart_agent() {
     fi
 }
 
-advsec_get_agent_group_name() {
-        agentuser=`ps | grep -i ${CUJO_AGENT} | grep -v grep | head -n 1 | awk '{print $2}'`
-        echo $agentuser
+advsec_get_agent_group_name() 
+{
+        agent_pid=`pidof cujo-agent`
+        if [ -n "$agent_pid" ]
+        then
+         agent_uid=`cat /proc/"$agent_pid"/status | grep -i uid | awk '{print $NF}'`
+         agentuser=`cat /etc/passwd | grep ":$agent_uid:" | cut -d: -f1`
+         echo $agentuser
+        fi
+
 }
 
 advsec_agent_loglevel()
