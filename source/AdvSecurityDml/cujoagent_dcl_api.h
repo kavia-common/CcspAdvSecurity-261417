@@ -17,6 +17,7 @@
 #include "secure_wrapper.h"
 #include "user_base.h"
 
+#include <rbus.h>
 #include "wifi_webconfig.h"
 
 #include "fingerprint-connection-proto.h"
