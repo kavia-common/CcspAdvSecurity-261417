@@ -23,7 +23,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
-#define GTEST_REPORT_FILEPATH      "/tmp/Gtest_Report/CcspAdvSecurityDmlTest_gtest_report.xml"
+#define GTEST_REPORT_FILEPATH      "/tmp/Gtest_Report/CcspAdvSecurityDmlTest_gtest_report.json"
 #define GTEST_REPORT_FILEPATH_SIZE 128
 
 class CcspAdvSecurityDmlTestEnvironment : public ::testing::Environment
@@ -51,7 +51,7 @@ GTEST_API_ int main(int argc, char *argv[])
 {
     char filePath[GTEST_REPORT_FILEPATH_SIZE] = {0}; // Test Results Full File Path
 
-    snprintf(filePath, GTEST_REPORT_FILEPATH_SIZE, "xml:%s",
+    snprintf(filePath, GTEST_REPORT_FILEPATH_SIZE, "json:%s",
         GTEST_REPORT_FILEPATH);
     ::testing::GTEST_FLAG(output) = filePath;
 
