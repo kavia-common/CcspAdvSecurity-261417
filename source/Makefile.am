@@ -15,10 +15,8 @@
 # limitations under the License.
 # SPDX-License-Identifier: Apache-2.0
 ##########################################################################
-#SUBDIRS = core AdvSecurityDml AdvSecuritySsp test thirdparty
-#SUBDIRS = AdvSecurityDml AdvSecuritySsp test thirdparty
+if UNIT_TEST_DOCKER_SUPPORT
+SUBDIRS = test
+else
 SUBDIRS = AdvSecuritySsp AdvSecurityDml
-
-if WITH_GTEST_SUPPORT
-SUBDIRS += test
 endif
