@@ -613,7 +613,7 @@ ANSC_STATUS CosaAdvSecFetchSbConfig(char* paramName, char* pValue, ULONG* pUlSiz
     cJSON *parameterObj = NULL;
     cJSON *json = NULL;
     char* data = NULL;
-    char json_key[15] = {0};
+    char json_key[30] = {0};
     errno_t rc = -1;
 
     rc = v_secure_system("/usr/ccsp/advsec/start_adv_security.sh -getSafebroConfig");
