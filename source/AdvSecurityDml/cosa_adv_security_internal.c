@@ -228,6 +228,7 @@ static BOOL Advsec_getPartnerBasedURL(char *url)
         rc = strcpy_s(url,BUFFERSIZE_MAX-1,valStructs[0]->parameterValue);
         ERR_CHK(rc);
         CcspTraceInfo(("%s Returned URL for the partner = %s\n",__FUNCTION__, url));
+        free_parameterValStruct_t(bus_handle, valNum, valStructs);
         return true;
     }
     else
