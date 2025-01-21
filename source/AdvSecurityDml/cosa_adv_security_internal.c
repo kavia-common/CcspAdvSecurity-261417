@@ -1187,7 +1187,21 @@ CosaSecurityInitialize
     g_pAdvSecAgent->pDFIcmpv6_RFC->bEnable = ValueDFIcmpv6_RFC;
     g_pAdvSecAgent->pWSDiscoveryAnalysis_RFC->bEnable = ValueWSA_RFC;
     g_pAdvSecAgent->pAdvSecOTM_RFC->bEnable = ValueASOTM_RFC;
-    g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable = ValueASUSERSPACE_RFC;
+    if (ValueASUSERSPACE_RFC == 0)
+    {
+        // Enable user-space feature
+        returnStatus = CosaSetSysCfgUlong(g_AdvSecUserSpaceEnabled, 1);
+        if (returnStatus != ANSC_STATUS_SUCCESS)
+        {
+            CcspTraceError(("%s: syscfg_set failure\n", __FUNCTION__));
+        }
+        g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable = TRUE;
+        CcspTraceInfo(("AdvSecUserSpace_RFCEnable:TRUE\n"));
+    }
+    else
+    {
+        g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable = ValueASUSERSPACE_RFC;
+    }
 #ifdef WIFI_DATA_COLLECTION
     g_pAdvSecAgent->pLevl_RFC->bEnable = ValueLEVL_RFC;
 
@@ -1210,15 +1224,6 @@ CosaSecurityInitialize
 
         if (Wifi_Get_Status(LEVL_DML) == TRUE)
         {
-            // Enable user-space feature
-            returnStatus = CosaSetSysCfgUlong(g_AdvSecUserSpaceEnabled, 1);
-            if (returnStatus != ANSC_STATUS_SUCCESS)
-            {
-                CcspTraceError(("%s: syscfg_set failure\n", __FUNCTION__));
-            }
-            g_pAdvSecAgent->pAdvSecUserSpace_RFC->bEnable = TRUE;
-            CcspTraceInfo(("AdvSecUserSpace_RFCEnable:TRUE\n"));
-
             // Enable wifidatacollection feature
             returnStatus = CosaSetSysCfgUlong(g_AdvWifiDataCollection, 1);
             if (returnStatus != ANSC_STATUS_SUCCESS)
@@ -2786,7 +2791,7 @@ ANSC_STATUS CosaAdvSecUserSpaceInit(ANSC_HANDLE hThisObject)
     return returnStatus;
 }
 
-
+/*
 ANSC_STATUS CosaAdvSecUserSpaceDeInit(ANSC_HANDLE hThisObject)
 {
     UNREFERENCED_PARAMETER(hThisObject);
@@ -2811,6 +2816,7 @@ ANSC_STATUS CosaAdvSecUserSpaceDeInit(ANSC_HANDLE hThisObject)
     CcspTraceWarning (("AdvSecUserSpace_RFCEnable:FALSE\n"));
     return returnStatus;
 }
+*/
 
 #ifdef WIFI_DATA_COLLECTION
 ANSC_STATUS CosaLevlInit(ANSC_HANDLE hThisObject)

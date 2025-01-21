@@ -1599,6 +1599,7 @@ TEST_F(CcspAdvSecurityInternalTestFixture, CosaAdvSecUserSpaceInit)
     free(g_pAdvSecAgent);
 }
 
+/*
 TEST_F(CcspAdvSecurityInternalTestFixture, CosaAdvSecUserSpaceDeInit)
 {
     const char *AdvSecUserSpaceEnabled = "Adv_AdvSecUserSpaceRFCEnable";
@@ -1631,6 +1632,7 @@ TEST_F(CcspAdvSecurityInternalTestFixture, CosaAdvSecUserSpaceDeInit)
     free(g_pAdvSecAgent->pAdvSecUserSpace_RFC);
     free(g_pAdvSecAgent);
 }
+*/
 
 TEST_F(CcspAdvSecurityInternalTestFixture, CosaAdvSecAgentInit)
 {

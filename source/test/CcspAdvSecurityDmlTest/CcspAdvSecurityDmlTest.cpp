@@ -2253,6 +2253,7 @@ TEST_F(CcspAdvSecurityDmlTestFixture, AdvanceSecurityUserSpace_RFC_SetParamBoolV
     free(g_pAdvSecAgent);
 }
 
+/*
 TEST_F(CcspAdvSecurityDmlTestFixture, AdvanceSecurityUserSpace_RFC_SetParamBoolValue_Disable) {
     const char *ParamName = "Enable";
     BOOL bValue = FALSE;
@@ -2295,6 +2296,7 @@ TEST_F(CcspAdvSecurityDmlTestFixture, AdvanceSecurityUserSpace_RFC_SetParamBoolV
     free(g_pAdvSecAgent->pAdvWifiDataCollection_RFC);
     free(g_pAdvSecAgent);
 }
+*/
 
 TEST_F(CcspAdvSecurityDmlTestFixture, AdvSecAgent_RFC_GetParamBoolValue_Enable) {
     BOOL resultBool;
