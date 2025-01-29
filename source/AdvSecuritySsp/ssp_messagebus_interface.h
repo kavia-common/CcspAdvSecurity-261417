@@ -86,13 +86,6 @@ ssp_AdvsecMbi_SendTransferCompleteSignal
         void
     );
 
-DBusHandlerResult
-CcspAdvSec_path_message_func
-    (
-        DBusConnection  *conn,
-        DBusMessage     *message,
-        void            *user_data
-    );
 
 /*
 static DBusHandlerResult
