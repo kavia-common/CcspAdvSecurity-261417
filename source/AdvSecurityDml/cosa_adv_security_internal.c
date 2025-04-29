@@ -294,21 +294,22 @@ static BOOL advsec_write_to_file(char *fpath, char *str)
     return 0;
 }
 
-static BOOL advsec_read_from_file(char *fpath, char *str)
+static BOOL advsec_read_from_file(char *fpath, char *str, int size)
 {
     FILE *file = NULL;
 
-    if ( !fpath || !str )
+    if ( !fpath || !str || size <= 1)
     {
         return 0;
     }
 
     if ((file = fopen(fpath, "r")))
     {
+        CcspTraceDebug(("%s: size: %d\n", __FUNCTION__, size));
         /* CID 162508: Calling risky function */
         char format[20] = {'\0'};
         errno_t rc = -1;
-        snprintf(format,sizeof(format),"%%%ds", BUFLEN_1024-1);
+        snprintf(format,sizeof(format),"%%%ds", size-1);
         /* CID 162506: Unchecked return value from library */
         rc = fscanf(file, format, str);
         ERR_CHK(rc);
@@ -616,6 +617,7 @@ ANSC_STATUS CosaAdvSecFetchSbConfig(char* paramName, char* pValue, ULONG* pUlSiz
     char* data = NULL;
     char json_key[30] = {0};
     errno_t rc = -1;
+    int file_length;
 
     rc = v_secure_system("/usr/ccsp/advsec/start_adv_security.sh -getSafebroConfig");
     if (!WIFEXITED(rc) || WEXITSTATUS(rc) != 0)
@@ -624,15 +626,31 @@ ANSC_STATUS CosaAdvSecFetchSbConfig(char* paramName, char* pValue, ULONG* pUlSiz
         return ANSC_STATUS_FAILURE;
     }
 
-    data = (char *) malloc(BUFLEN_1024*sizeof(char));
-    if(NULL == data)
-    {
-        CcspTraceError(("%s : malloc failed\n", __FUNCTION__));
+    FILE *file = fopen(SAFEBRO_CONFIG_FILE_PATH, "r");
+    if(file == NULL){
+        CcspTraceError(("%s: Error in opening the file.\n", __FUNCTION__));
         return ANSC_STATUS_FAILURE;
     }
-    memset(data, 0, BUFLEN_1024);
 
-    if( !advsec_read_from_file(SAFEBRO_CONFIG_FILE_PATH,data) )
+    fseek(file, 0, SEEK_END);
+    file_length = ftell(file);
+    if (file_length < 0) {
+        CcspTraceError(("%s: ftell failed\n", __FUNCTION__));
+        fclose(file);
+        return ANSC_STATUS_FAILURE;
+    }
+    CcspTraceDebug(("%s: File length: %d\n", __FUNCTION__, file_length));
+
+    fclose(file);
+
+    data = (char *) malloc((file_length+1)*sizeof(char));
+    if(data == NULL){
+        CcspTraceError(("%s: malloc failed\n", __FUNCTION__));
+        return ANSC_STATUS_FAILURE;
+    }
+    memset(data, 0, file_length+1);
+
+    if( !advsec_read_from_file(SAFEBRO_CONFIG_FILE_PATH,data, file_length) )
     {
         CcspTraceWarning(("Error in opening safebro config JSON file %s\n", SAFEBRO_CONFIG_FILE_PATH));
         /* CID 190454: Resource leak */
@@ -2257,7 +2275,7 @@ void advsec_handle_sysevent_notification(char *event, char *val)
             char url[COMMAND_MAX];
             memset(url, 0, sizeof(url));
 
-            if (advsec_read_from_file(ADVSEC_CLOUD_HOST,url))
+            if (advsec_read_from_file(ADVSEC_CLOUD_HOST,url, COMMAND_MAX))
             {
                 char *host1 = NULL;
                 char *host2 = NULL;
